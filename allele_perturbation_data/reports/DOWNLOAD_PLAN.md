@@ -15,7 +15,7 @@ records provenance once per file. `scripts/verify_checksums.sh` re-verifies the 
 `scripts/merge_provenance.sh` merges the provenance files from parallel jobs.
 
 Storage at planning time: local `D:` had 266 GB free (800 GB volume); `C:` had 39 GB. TACC was not reachable
-non-interactively: both LS6 and Vista require a password plus a TACC token.
+non-interactively: LS6, Vista and Stampede3 all require a password plus a TACC token.
 
 ## Local (processed matrices + metadata) — manifest `metadata/manifest_local.tsv`, 200 files, 20.2 GB
 
@@ -42,10 +42,13 @@ Download method: four parallel `download_manifest.sh` jobs on disjoint dataset f
 | GoT-ChA fragments | 33 | 39.8 GB | genotype-stratified accessibility from fragments (per-cell genotypes are already in the local metadata) | 3 |
 | PEP-seq QC-filtered h5ad | 1 | 13.3 GB | only if author-normalized X/PCA are needed; raw counts + obs already local | optional |
 
-Destination: `/scratch/10119/ghzheng/allele_perturbation_data/` (LS6). Commands are in
-`scripts/TACC_TRANSFER_AND_DOWNLOAD.sh` (`checks`, `sbatch`, `integrity`, `push`). Run them after an interactive
-MFA login, and run large transfers as batch jobs rather than on login nodes. Scratch is purged, so keep
-scripts and metadata in git (`.gitignore` excludes `raw/` and `processed/`).
+Destination: Stampede3 (`ghzheng@stampede3.tacc.utexas.edu`), with the data placed next to a clone of
+https://github.com/gh-zheng/Virtualcell under `$SCRATCH/Virtualcell/allele_perturbation_data/`.
+`scripts/tacc_download_all.sh` (`check`, `submit <alloc>`, `status`, `verify`) downloads the full combined
+manifest `metadata/manifest_tacc_all.tsv` (267 files, ~131 GB) as one Slurm job per dataset group (default
+partition `skx`). `scripts/TACC_TRANSFER_AND_DOWNLOAD.sh push` can instead stream the local downloads. Run
+everything after an interactive MFA login, and run large transfers as batch jobs rather than on login nodes.
+Scratch is purged, so keep scripts and metadata in git (`.gitignore` excludes `raw/` and `processed/`).
 
 Not planned: SRA FASTQ/BAM. No dataset in scope needs raw reads to recover a genotype that the processed
 files lack, with two possible exceptions:

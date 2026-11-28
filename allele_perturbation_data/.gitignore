@@ -8,4 +8,10 @@ processed/
 *fragments.tsv.gz*
 metadata/download_provenance.*.tsv
 metadata/*.tmp*
+# transient run logs (local and TACC)
+metadata/download_log_*.txt
+metadata/download_failures.log
+metadata/slurm/
+*.seg[0-9]*
 __pycache__/
+metadata/.sha_local_git.tsv
