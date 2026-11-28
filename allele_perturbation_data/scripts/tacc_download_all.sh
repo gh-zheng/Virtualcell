@@ -66,14 +66,15 @@ submit() {
 
 verify() {
   cd "$ROOT" || exit 1
-  # local-machine sha256 values as committed in git (before TACC rows are merged in)
-  git show HEAD:allele_perturbation_data/metadata/download_provenance.tsv 2>/dev/null \
-    | awk -F'\t' '$6=="OK"{print $3"\t"$7}' > metadata/.sha_local_git.tsv
-  bash scripts/merge_provenance.sh .
-  bash scripts/verify_checksums.sh .
+  # TACC rows go to the git-ignored metadata/tacc_provenance.tsv; the tracked
+  # metadata/download_provenance.tsv is only read, so `git pull --ff-only` stays conflict-free.
+  bash scripts/merge_provenance.sh . metadata/tacc_provenance.tsv
+  bash scripts/verify_checksums.sh . metadata/tacc_provenance.tsv
   echo "== cross-machine check: TACC sha256 vs locally recorded sha256 (same file, two downloads)"
-  awk -F'\t' 'NR==FNR{l[$1]=$2; next} $6=="OK" && ($3 in l){n++; if(l[$3]!=$7){bad++; print "DIFFERS " $3}}
-    END{printf "compared=%d differing=%d\n", n, bad+0}' metadata/.sha_local_git.tsv metadata/download_provenance.tsv
+  awk -F'\t' 'NR==FNR{if($6=="OK") l[$3]=$7; next} $6=="OK" && ($3 in l){n++; if(l[$3]!=$7){bad++; print "DIFFERS " $3}}
+    END{printf "compared=%d differing=%d\n", n, bad+0}' metadata/download_provenance.tsv metadata/tacc_provenance.tsv
+  [ -z "$(git status --porcelain -- . 2>/dev/null)" ] && echo "git checkout clean (pull will fast-forward)" \
+    || { echo "WARNING: tracked files changed on this machine:"; git status --short -- .; }
   echo "== submitter MD5 (PEP-seq h5ad)"
   awk -F'\t' 'NR>1{print $2"  "$1}' metadata/expected_md5.tsv | while read -r line; do
     f=${line#*  }; [ -f "$f" ] && echo "$line" | md5sum -c -; done

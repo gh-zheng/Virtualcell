@@ -30,7 +30,11 @@
 # Works in Git Bash (Windows), Linux and TACC nodes (needs curl, sha256sum, stat).
 set -uo pipefail
 MANIFEST="$1"; ROOT="$2"; FILTER="${3:-.}"; DRY="${4:-}"
-PROV="${PROV_FILE:-$ROOT/metadata/download_provenance.tsv}"
+# On TACC ($TACC_SYSTEM is set by TACC) never default to the git-tracked table: write a
+# git-ignored per-system file instead so the checkout stays clean for `git pull --ff-only`.
+if [ -n "${TACC_SYSTEM:-}" ]; then DEFAULT_PROV="$ROOT/metadata/download_provenance.$TACC_SYSTEM.tsv"
+else DEFAULT_PROV="$ROOT/metadata/download_provenance.tsv"; fi
+PROV="${PROV_FILE:-$DEFAULT_PROV}"
 FAIL_LOG="$ROOT/metadata/download_failures.log"
 HDR=$'dataset\turl\tdest\texpected_bytes\tactual_bytes\tstatus\tsha256\tutc_time'
 MAX_ATTEMPTS="${MAX_ATTEMPTS:-12}"
