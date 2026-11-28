@@ -1,0 +1,35 @@
+{
+  "dataset": "GoT_ChA",
+  "accession": "GSE203251",
+  "patient_cells": 150427,
+  "patients": 19,
+  "patient_samples": 21,
+  "methods": {
+    "atac": 72272,
+    "asap": 62698,
+    "dogma": 15457
+  },
+  "dogma_cells_with_RNA_modality": 15457,
+  "jak2_genotype_counts": {
+    "Not_detected": 102113,
+    "MUT": 22928,
+    "WT": 14999,
+    "HET": 10387
+  },
+  "merged_genotype_counts": {
+    "Not_detected": 87520,
+    "MUT": 30419,
+    "WT": 22101,
+    "HET": 10387
+  },
+  "jak2_genotyping_rate": 0.3212,
+  "median_nCount_ATAC": 5628.0,
+  "median_nFeature_Peaks": 5232.0,
+  "multiplex_cells": 16797,
+  "multiplex_cell_lines": {
+    "OCI-AML3": 5356,
+    "CA46": 5214,
+    "HEL": 3950,
+    "SET-2": 2277
+  }
+}

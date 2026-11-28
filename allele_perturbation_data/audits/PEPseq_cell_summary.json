@@ -1,0 +1,53 @@
+{
+  "dataset": "PEPseq",
+  "cells_called_by_cellranger_per_GEO": 1200369,
+  "cells_qc_pass": 871203,
+  "cells_low_quality_guide": 122093,
+  "analysis_set_cells": 749110,
+  "analysis_unassigned": 139680,
+  "analysis_single_guide": 496693,
+  "analysis_multi_guide": 112737,
+  "guide_name_unparsed_single": 0,
+  "perturbation_type_single": {
+    "eQTL": 172009,
+    "SYN_CONTROL": 124334,
+    "PTC_NMD": 124220,
+    "sQTL": 75921,
+    "Other": 209
+  },
+  "classes_in_obs_names": {
+    "eQTL": 172009,
+    "SYN_CONTROL": 124334,
+    "PTC_NMD": 124220,
+    "sQTL": 75921,
+    "Other": 209
+  },
+  "distinct_pegRNAs_single": 1827,
+  "distinct_designed_alleles_single": 1360,
+  "distinct_target_genes_single": 684,
+  "cells_per_allele_quantiles": {
+    "0.1": 171.9,
+    "0.5": 314.0,
+    "0.9": 658.2000000000003
+  },
+  "alleles_ge50_cells": 1354,
+  "alleles_ge200_cells": 1140,
+  "alleles_in_all_9_timepoint_replicates_ge10": 995,
+  "alleles_in_obs_not_in_feature_reference": 0,
+  "alleles_in_feature_reference_not_in_obs_single": 173,
+  "qc_median_total_counts": 14337.5,
+  "qc_median_genes": 5809.0,
+  "qc_median_pct_mt": 0.648971645,
+  "cells_per_timepoint": {
+    "4": 250809,
+    "10": 234739,
+    "17": 263562
+  },
+  "cells_per_lane": {
+    "lane3": 356989,
+    "lane2": 230160,
+    "lane4": 114100,
+    "lane1": 47861
+  },
+  "note": "obs guide names use Ensembl IDs / _gN suffixes and an 'sQTL' class absent from the GEO feature_reference; alleles compared on chr:pos:REF>ALT"
+}

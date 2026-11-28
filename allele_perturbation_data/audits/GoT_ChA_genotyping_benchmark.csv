@@ -1,0 +1,11 @@
+locus,protocol,cells,cells_called,call_rate,strict_accuracy,mutant_presence_accuracy
+JAK2,Multiplex_adapted_GoTChA,7908,4753,0.601,0.8462,0.9015
+JAK2,Original_GoTChA,8889,4697,0.5284,0.7545,0.8644
+NRAS,Multiplex_adapted_GoTChA,7908,5806,0.7342,0.9151,0.9542
+NRAS,Original_GoTChA,8889,4117,0.4632,0.9174,0.9332
+TP53_1,Multiplex_adapted_GoTChA,7908,4432,0.5604,0.9217,0.9312
+TP53_1,Original_GoTChA,8889,3666,0.4124,0.9264,0.9296
+TP53_2,Multiplex_adapted_GoTChA,7908,4585,0.5798,0.9346,0.9498
+TP53_2,Original_GoTChA,8889,4050,0.4556,0.9353,0.9484
+TP53_3,Multiplex_adapted_GoTChA,7908,4665,0.5899,0.8984,0.9535
+TP53_3,Original_GoTChA,8889,4278,0.4813,0.8803,0.9411

@@ -1,0 +1,11 @@
+# Data stay out of git: re-fetch with scripts/download_manifest.sh + metadata/manifest_*.tsv
+raw/
+processed/
+*.h5ad
+*.h5
+*.mtx.gz
+*.tar
+*fragments.tsv.gz*
+metadata/download_provenance.*.tsv
+metadata/*.tmp*
+__pycache__/

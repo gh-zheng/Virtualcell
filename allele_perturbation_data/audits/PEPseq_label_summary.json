@@ -1,0 +1,31 @@
+{
+  "dataset": "PEPseq",
+  "accession": "GSE349414 (+GSE349416 gDNA)",
+  "designed_pegRNAs": 2164,
+  "classes": {
+    "eQTL": 1188,
+    "PTC_NMD": 488,
+    "SYN_CONTROL": 488
+  },
+  "unique_designed_alleles": 1533,
+  "unique_sites": 1045,
+  "unique_target_genes": 712,
+  "target_genes_by_class": {
+    "PTC_NMD": 266,
+    "SYN_CONTROL": 266,
+    "eQTL": 446
+  },
+  "ptc_sites_with_position_matched_syn": 488,
+  "snv_designs": 2164,
+  "non_snv_designs": 0,
+  "guide_call_files": 36,
+  "cells_with_any_guide_call": 935684,
+  "cells_with_exactly_one_guide": 728069,
+  "cells_with_multiple_guides": 207615,
+  "guides_with_ge1_single_guide_cell": 2164,
+  "guides_with_ge50_single_guide_cells": 2132,
+  "median_single_guide_cells_per_guide": 323.0,
+  "genotype_evidence": "designed pegRNA identity only; 10x Flex probe-based RNA cannot read the edited nucleotide, and no per-cell or bulk genomic edit-outcome table is on GEO. GSE349416 measures pegRNA cassette integrity, not the installed edit.",
+  "genome_build_note": "coordinates in guide names; build not stated in the files inspected (NA)",
+  "guides_gDNA_mean_concordance_lt_0.8": 355
+}
