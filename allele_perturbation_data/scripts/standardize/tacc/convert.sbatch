@@ -18,8 +18,13 @@ OUT="${OUT:-$ROOT/standardized/v1}"
 ENV="${ALLELE_ENV:-$WORK/envs/allele_audit}"
 cd "$ROOT"
 mkdir -p "$OUT" metadata/slurm
-source "$(conda info --base 2>/dev/null || echo "$WORK/miniforge3")/etc/profile.d/conda.sh"
+# conda activation hooks of some installs (e.g. TACC's Intel oneAPI conda: mpivars.*.sh) reference unset
+# variables, so strict mode is relaxed only around activation
+set +u
+source "$(conda info --base 2>/dev/null || echo "${MINIFORGE_DIR:-$WORK/miniforge3}")/etc/profile.d/conda.sh"
 conda activate "$ENV"
+set -u
+python -c "import sys; print('python', sys.executable)"
 export OMP_NUM_THREADS=4 HDF5_USE_FILE_LOCKING=FALSE
 TIMECMD=""; [ -x /usr/bin/time ] && TIMECMD="/usr/bin/time -v"   # peak RSS in log when available
 echo "host=$(hostname) dataset=$DATASET root=$ROOT out=$OUT env=$ENV commit=$(git rev-parse --short HEAD 2>/dev/null)"
