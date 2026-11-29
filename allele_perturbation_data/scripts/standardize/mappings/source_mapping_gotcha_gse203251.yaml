@@ -1,5 +1,5 @@
 dataset_id: [gotcha_patients_gse203251, gotcha_celllines_gse203251]
-status: planned (converter after pilot acceptance)
+status: converter_implemented          # tested locally; full TACC run pending
 accessions: [GSE203251]          # SubSeries of GSE204912
 publication: PMID 38720070
 source_files:
@@ -25,3 +25,6 @@ cell_genotypes:
   evidence_source: targeted genotyping reads per cell (GoT-ChA)
   variant: JAK2 V617F hotspot - nucleotide coordinates to be added only after build verification
 causal_design: observational
+update_2026_11_28:
+  adt_matching: "CITE barcode + '-1' matched within patient/ASAP; all ASAP cells matched except Pt-10 (CITE file covers 198 of 9,496 cells); duplicated patient|method|barcode keys skipped"
+  observed_loci: cell_genotypes.variant_id references observed_loci.parquet (coordinates null by rule)

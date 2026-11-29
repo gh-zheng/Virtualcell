@@ -1,5 +1,5 @@
 dataset_id: crispr_multiome_gse288996
-status: planned (converter after pilot acceptance)
+status: converter_implemented          # tested locally; full TACC run pending
 accessions: [GSE288996]
 publication: PMID 41218606
 source_files: raw/CAT_ATAC/GSM*_{RNA,GEX}_*_{matrix.mtx.gz,features.tsv.gz,barcodes.tsv.gz}; guideRNA txt; fragments (TACC)
@@ -15,3 +15,5 @@ cells:
 interventions: library-level guide list only (52 K562 guides = 20 genes x 2 + 12 non-targeting)
 cell_interventions: NONE - no per-cell guide assignment in processed files (assignment_state unknown for all cells)
 use: unlabeled RNA+ATAC representation data until per-cell guide calls are recovered (SRA guide reads / authors)
+update_2026_11_28:
+  guide_files: "K562 files are 'count name'; iPSC file is 'NAME_k=1<TAB>count' (8 guides - GATA5, MEOX1, NEUROG2, NTCTL); 60 library guides total"

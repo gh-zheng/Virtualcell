@@ -112,6 +112,21 @@ def convert(root: Path, out_root: Path, max_rows, step):
     xobs = pd.DataFrame({"sample_id": pd.Categorical(parts["sample"].values), "library_id": pd.Categorical(lib),
                          "source_cell_id": src.values}, index=pd.Index(cell_ids, name="cell_id"))
 
+    # ---------------- assignment rows (built before streaming so guide-matrix evidence can be attached) ----------------
+    codes_all = obs.guide_call.cat.codes.to_numpy()
+    calls = obs.guide_call.astype(str).to_numpy()
+    umis = obs.guide_n_umis.astype(str).to_numpy()
+    rows_c, rows_g, rows_u, rows_n, rows_raw = [], [], [], [], []
+    for i in np.where(codes_all >= 0)[0]:
+        names = calls[i].split("|"); us = umis[i].split("|")
+        if len(us) != len(names):
+            raise ValueError(f"guide_call/guide_n_umis length mismatch at row {i}")
+        for nm, u in zip(names, us):
+            rows_c.append(i); rows_g.append(alias[nm]); rows_u.append(int(u)); rows_n.append(len(names)); rows_raw.append(calls[i])
+    rows_c, rows_g, rows_n, rows_u = np.array(rows_c, np.int64), np.array(rows_g, np.int64), np.array(rows_n), np.array(rows_u, np.int64)
+    mat_val = np.full(len(rows_c), -1, np.int64)      # guide UMI found in obsm['guide_counts'] at the mapped column
+    cell_tot = np.zeros(n, np.int64); cell_max = np.zeros(n, np.int64); cell_nmax = np.zeros(n, np.int64)
+
     # ---------------- stream X and guide_counts ----------------
     Xg = f["X"]
     indptr = Xg["indptr"][: n + 1]
@@ -133,6 +148,11 @@ def convert(root: Path, out_root: Path, max_rows, step):
             dense = GC[s:e]
             gblk = sp.csr_matrix(dense)
             w_g.append(C.to_count_block(gblk, gstats))
+            cell_tot[s:e] = dense.sum(1).astype(np.int64)
+            mx = dense.max(1); cell_max[s:e] = mx.astype(np.int64)
+            cell_nmax[s:e] = ((dense == mx[:, None]) & (mx[:, None] > 0)).sum(1)   # guides tied at the cell maximum
+            lo, hi = np.searchsorted(rows_c, s), np.searchsorted(rows_c, e)
+            mat_val[lo:hi] = dense[rows_c[lo:hi] - s, rows_g[lo:hi]].astype(np.int64)
             sm = single_mask[s:e] & (codes[s:e] >= 0)
             if sm.any():
                 called = code2g[codes[s:e][sm]]
@@ -217,22 +237,17 @@ def convert(root: Path, out_root: Path, max_rows, step):
         "src_pegRNA_rank": gp.k.values.astype(np.int64)})
 
     # ---------------- cell_interventions ----------------
-    has = codes >= 0
-    calls = obs.guide_call.astype(str).to_numpy()
-    umis = obs.guide_n_umis.astype(str).to_numpy()
-    rows_c, rows_g, rows_u, rows_n, rows_raw = [], [], [], [], []
-    for i in np.where(has)[0]:
-        names = calls[i].split("|"); us = umis[i].split("|")
-        if len(us) != len(names):
-            raise ValueError(f"guide_call/guide_n_umis length mismatch at row {i}")
-        for nm, u in zip(names, us):
-            rows_c.append(i); rows_g.append(alias[nm]); rows_u.append(int(u)); rows_n.append(len(names)); rows_raw.append(calls[i])
-    rows_c, rows_g, rows_n = np.array(rows_c), np.array(rows_g), np.array(rows_n)
     ci = pd.DataFrame({
         "cell_id": cell_ids[rows_c], "intervention_id": inter_ids[rows_g],
         "assignment_method": "Cell Ranger protospacer call (obs.guide_call)", "assignment_evidence": "guide_detected",
-        "evidence_level": "guide_detected", "assignment_confidence": np.nan, "guide_umi": np.array(rows_u, dtype=np.int64),
-        "is_primary": rows_n == 1, "is_ambiguous": rows_n > 1, "raw_label": rows_raw, "source_file": H5})
+        "evidence_level": "guide_detected", "assignment_confidence": np.nan, "guide_umi": rows_u,
+        "is_primary": rows_n == 1, "is_ambiguous": rows_n > 1, "raw_label": rows_raw, "source_file": H5,
+        "src_guide_umi_in_matrix": mat_val, "src_umi_matches_matrix": mat_val == rows_u,
+        "src_called_umi_fraction_of_cell": np.where(cell_tot[rows_c] > 0, mat_val / np.maximum(cell_tot[rows_c], 1), np.nan),
+        "src_cell_total_guide_umi": cell_tot[rows_c],
+        "src_called_guide_has_max_umi": (mat_val == cell_max[rows_c]) & (mat_val > 0),
+        "src_n_guides_tied_at_max": cell_nmax[rows_c],
+        "src_n_guides_called": rows_n.astype(np.int64)})
 
     # ---------------- features / sidecars / controls ----------------
     feats = pd.DataFrame({"feature_id": gene_ids.values, "source_feature_id": var.index.astype(str),
@@ -300,6 +315,9 @@ def convert(root: Path, out_root: Path, max_rows, step):
     assigned = int((state != "none").sum())
     if ci.cell_id.nunique() != assigned:
         errs.append(f"cells with guide rows {ci.cell_id.nunique()} != cells with n_guides>0 {assigned}")
+    umi_match = float((ci.src_umi_matches_matrix).mean()) if len(ci) else None
+    if max_rows is None and umi_match is not None and umi_match < 0.99:
+        errs.append(f"only {umi_match:.4f} of guide calls match the guide-count matrix at the mapped column (alias map suspect)")
     low_agree = amap[(amap.single_guide_cells_checked >= 20) & (amap.argmax_agreement_frac < 0.5)]
     validation = {
         "dataset_id": DS, "schema_version": C.SCHEMA_VERSION, "subset_mode": max_rows is not None,
@@ -314,7 +332,8 @@ def convert(root: Path, out_root: Path, max_rows, step):
                    "pegRNAs": int(len(inter)), "designed_alleles": int(len(variants)),
                    "designed_alleles_ref_verified_GRCh38": int(verified.sum()),
                    "measured_per_cell_alleles": 0},
-        "alias_map_check": {"single_guide_cells_checked": int(seen.sum()), "argmax_agreement": float(agree.sum() / max(seen.sum(), 1)),
+        "alias_map_check": {"call_umi_equals_matrix_value_frac": umi_match,
+                            "single_guide_cells_checked": int(seen.sum()), "argmax_agreement": float(agree.sum() / max(seen.sum(), 1)),
                             "guides_with_>=20_cells_and_<50pct_agreement": low_agree.intervention_id.tolist()},
         "features": {"genes": int(len(feats)), "assay_coverage": "targeted_probe_panel"},
         "tables": tables, "runtime_s": T.s(), "peak_rss_gb": C.peak_rss_gb(),

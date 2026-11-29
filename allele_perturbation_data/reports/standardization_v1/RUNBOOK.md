@@ -11,22 +11,23 @@ cd $SCRATCH/Virtualcell && git pull --ff-only origin main && cd allele_perturbat
 bash scripts/standardize/tacc/setup_env.sh          # creates $WORK/envs/allele_audit
 ```
 
-## 1. Tests on a compute node (1–2 min)
+## 1. Preflight (login node, seconds)
 
 ```bash
-sbatch -A TG-BIO250244 -p skx-dev -t 00:20:00 scripts/standardize/tacc/convert.sbatch tests
+bash scripts/standardize/tacc/preflight.sh          # git state, env, 267 inputs, scratch/work, queues; must end "0 failure(s)"
 ```
-The log `metadata/slurm/std_v1_std_v1_<jobid>.log` must end with `6/6 passed`.
 
-## 2. Pilot conversions (one job per source; they can run at the same time)
+## 2. Submit everything (tests first; each dataset job starts only if tests pass)
 
 ```bash
-sbatch -A TG-BIO250244 scripts/standardize/tacc/convert.sbatch ursu
-sbatch -A TG-BIO250244 scripts/standardize/tacc/convert.sbatch perturb_multiome
-sbatch -A TG-BIO250244 scripts/standardize/tacc/convert.sbatch pepseq
+bash scripts/standardize/tacc/submit_all.sh TG-BIO250244
 squeue -u $USER
 ```
-Each job runs the tests first, then the converter, and exits non-zero if validation fails.
+Datasets: ursu, perturb_multiome, pepseq, gata1, superbseq, crispr_multiome, gotcha. To run a subset, list the
+names after the allocation. Single job: `sbatch -A TG-BIO250244 scripts/standardize/tacc/convert.sbatch <dataset>`.
+Logs: `metadata/slurm/std_v1_std_<dataset>_<jobid>.log`. Each job re-runs the tests (8/8) and exits non-zero
+if validation fails. The Superb-seq job extracts `raw/Superbseq/GSE314191_RAW.tar` into
+`processed/Superbseq_extracted/` (raw/ untouched).
 
 ## 3. Check results
 
@@ -65,9 +66,10 @@ ssh ghzheng@stampede3.tacc.utexas.edu 'cd $SCRATCH/Virtualcell/allele_perturbati
 |---|---|
 | `scripts/standardize/schema_v1.json` | machine-checkable schema |
 | `scripts/standardize/common.py` | IDs, schema validation, streaming writer, invariants, provenance |
-| `scripts/standardize/convert_{ursu,perturb_multiome,pepseq}.py` | pilot converters |
+| `scripts/standardize/convert_*.py` | converters: ursu, perturb_multiome, pepseq, gata1_gse215253, superbseq_gse314191, crispr_multiome_gse288996, gotcha_gse203251 |
+| `scripts/standardize/build_reports.py` | DATASET_INVENTORY / ALLELE_LABEL_AUDIT / discovery CSV from validation.json files |
 | `scripts/standardize/fetch_ref_bases_grch38.py` | GRCh38 REF-base check for PEP-seq designed alleles (output committed in `metadata/reference/`) |
 | `scripts/standardize/mappings/source_mapping_*.yaml` | source → schema mapping for all seven datasets |
 | `scripts/standardize/tests/run_tests.py` | synthetic-fixture tests |
-| `scripts/standardize/tacc/{setup_env.sh,convert.sbatch}` | Stampede3 environment + jobs |
+| `scripts/standardize/tacc/{setup_env.sh,preflight.sh,convert.sbatch,submit_all.sh}` | Stampede3 environment, checks, jobs |
 | `reports/standardization_v1/*.md` | schema, gap assessment, validation summary, storage plan, this runbook |

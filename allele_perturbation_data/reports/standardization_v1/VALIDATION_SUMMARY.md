@@ -1,62 +1,81 @@
-# Validation summary — v1 pilots
+# Validation summary — v1 standardization
 
-Status 2026-11-28: converters for the three pilot sources are implemented and **validated on real-data
-subsets locally**. Full conversions are to be run on Stampede3 (see `RUNBOOK.md`). Their `validation.json`
-results are not yet available, so this file reports subset results only.
+Status 2026-11-28. **These are local test results.** The authoritative full conversions on Stampede3 have not run
+(see `TACC_EXECUTION_REPORT.md`). Small datasets were converted in full locally as tests; the three large pilots
+were tested on subsets. Every result below comes from the converter's own `validation.json`, which compares
+the source stream with the reopened output files.
 
-## 1. Automated tests (synthetic fixtures, no real data)
+## 1. Automated tests (synthetic fixtures)
 
-`python -I scripts/standardize/tests/run_tests.py` → **6/6 passed**:
+`python -I scripts/standardize/tests/run_tests.py` → **8/8 passed**:
+- cell-ID encoding
+- schema validation catches errors
+- integer and negative-value guards
+- streaming writer round trip
+- Ursu end to end
+- unsorted MatrixMarket refused
+- GSE288996 guide-file orientation
+- HbF design-name parsing
 
-| Test | What it proves |
-|---|---|
-| cell-id encoding | reserved characters are encoded; duplicates are detected |
-| schema validation | bad enum, unprefixed extra column, duplicate PK and missing column are all caught |
-| count guards | fractional or negative values are refused |
-| streaming writer round trip | values identical after write/reopen incl. empty rows; stat mismatch detected; no `.tmp` left |
-| Ursu end to end | WT / synonymous / substitution / multi-substitution / multiple / unassigned handled; duplicate symbols suffixed; variants empty |
-| Ursu unsorted input | refused (fail closed), no partial output |
+## 2. Per-dataset results
 
-## 2. Real-data subset pilots (local)
+All results: `status = validated`, 0 errors. For every matrix: source and written shape, nnz, total count, and
+row/column-sum sha256 are identical; dtype is int32; no non-integer or negative values.
 
-| Check | Ursu KRAS (first 3,000 cells) | Perturb-multiome (rep9 + rep12) | PEP-seq (first 60,000 cells) |
-|---|---|---|---|
-| status | validated | validated | validated |
-| matrix shape / nnz | 3,000 × 24,491 / 11,446,801 | rep9 RNA 7,106 × 36,601 (32.3 M), ATAC 7,106 × 125,131 (88.8 M); rep12 RNA 6,595 × 36,601 (29.3 M), ATAC 6,595 × 124,316 (90.5 M) | RNA 60,000 × 18,132 (381.1 M); guides 60,000 × 2,164 (193,998) |
-| total counts | 65,164,679 | (per replicate, in validation.json) | RNA 1,826,883,530; guides 6,558,293 |
-| dtype / integer / nonnegative | int32 / yes / yes | int32 / yes / yes | int32 / yes / yes |
-| source-stream vs written (shape, nnz, sum, row/col-sum sha256) | identical | identical (both modalities) | identical (RNA and guides) |
-| independent re-read of source | identical to a fresh pandas parse of the MatrixMarket | identical to the source 10x h5 (RNA and ATAC) | first 5,000 rows identical (RNA X and dense guide_counts) |
-| cell / label joins | 3,000/3,000 cells have a variants2cell row; 1,130 in author subset | 13,506/13,506 annotated cells found in ARC; 195 ARC cells unannotated; 13,611 of 21,252 guide barcodes in ARC; 0 assigned cells missing guide UMI | 2,164/2,164 obs guide names mapped; 21,640/21,640 gDNA rows mapped; 44,993 QC cells, 38,647 analysis-set cells in scope |
-| assignment states | single 1,222 / multiple 57 / none 1,721 | single 13,506 / unknown 195 | single 31,540 / multiple 12,116 / none 16,344 |
-| ambiguous rows kept | 115 (57 multi-ORF cells) | 0 | 31,034 (multi-guide cells) |
-| controls | WT ORF 11 cells; synonymous ORF 241 | per replicate: NT and AAVS1 groups separated | 488 position-matched synonymous groups + no-guide per library |
-| alleles | none (protein variants only) | none (gene-level) | 1,533 designed, all REF-verified on GRCh38; **0 measured per cell** |
-| runtime / peak RSS | 10 s / 1.3 GB | 46 s / 4.7 GB | 109 s / 8.7 GB |
+| dataset_id | Local mode | Cells | RNA features | RNA nnz | RNA total counts | Other modalities | Assignment states |
+|---|---|---|---|---|---|---|---|
+| pepseq_gse349414 | subset (30,000 of 1,200,369) | 30,000 | 18,132 | 177,162,618 | 944,200,510 | guides 2,164 | single / multiple / none (all kept) |
+| ursu2022_kras | subset (3,000 of 150,044) | 3,000 | 24,491 | 11,446,801 | 65,164,679 | – | single 1,222 / multiple 57 / none 1,721 |
+| ursu2022_tp53 | subset (3,000 of 162,314) | 3,000 | 24,868 | 11,313,454 | 62,601,093 | – | single 1,448 / multiple 279 / none 1,273 |
+| perturb_multiome_gse274113 | subset (rep9; earlier rep9 + rep12) | 7,106 | 36,601 | 32,338,810 | 144,644,964 | ATAC 125,131 native peaks (88.8 M nnz) | single (author) / unknown |
+| gata1_be_gse215253 | **full** (28 files) | 299,638 | 36,601 | 1,468,005,711 | 8,676,016,680 | guides 524 | single 96,354 / unknown 75,693 / none 127,591 |
+| hbf_be_gse215253 | **full** (8 files) | 76,961 | 36,601 | 77,404,743 | 464,543,194 | guides 134 | single 14,883 / unknown 23,165 / none 38,913 |
+| cd33_gse215253 | **full** (2 files) | 15,269 | 36,601 | 40,805,353 | 144,187,448 | protein 1 ADT | not applicable |
+| mouse_transplant_gse215253 | **full** | 7,968 | 36,601 | 12,984,528 | 39,294,950 | protein 1 ADT | not applicable |
+| superbseq_remod10k | **full** | 9,500 | 62,754 | 64,862,321 | 285,250,877 | edit sites 63 | single 4,352 / multiple 1,409 / none 3,737 / unknown 2 |
+| superbseq_remod500 | **full** | 583 | 62,754 | 4,597,487 | 28,388,648 | edit sites 40 | single 270 / multiple 130 / none 183 |
+| superbseq_benchreps | **full** | 24,714 | 58,485 | 190,797,591 | 936,766,569 | edit sites 941 | single 16,239 / none 5,740 / unknown 2,735 |
+| crispr_multiome_gse288996 | **full** (5 samples) | 61,906 | 36,601 | 194,285,073 | 562,975,704 | ATAC native peaks per sample: 181,710–275,985 (377.6 M nnz total) | unknown (no per-cell labels) |
+| gotcha_patients_gse203251 | **full** | 150,427 | – | – | – | protein 165 ADT (37,703 matched cells); ATAC fragments referenced (31 files) | not applicable (observational) |
+| gotcha_celllines_gse203251 | **full** | 16,797 | – | – | – | ATAC fragments referenced (2 files) | not applicable |
 
-## 3. Assay coverage, builds and pairing
+"Unknown" for GATA1/HbF means the cell has guide UMIs but fails the heuristic (top ≥ 5 UMI and ≥ 80 %). Those
+cells are kept, with their top guide as an ambiguous row and the UMI fraction as confidence.
 
-| Dataset | Coverage | Build | Pairing |
-|---|---|---|---|
-| PEP-seq | targeted probe panel (18,132 genes) | GRCh38 **verified** (REF bases) | RNA only |
-| Ursu | whole transcriptome (symbols) | unknown | RNA only |
-| Perturb-multiome | whole transcriptome + native peaks per replicate | GRCh38 stated by source | RNA+ATAC same cell (same ARC barcode); 0 RNA-only / ATAC-only |
+## 3. Label evidence (what each label really is)
 
-## 4. Source issues carried into dataset.yaml
-
-- Perturb-multiome rep2 fragment file is truncated at the GEO source. Fragment re-counting is quarantined; the ARC peak counts are used.
-- Perturb-multiome intervention type (nuclease vs CRISPRi) isn't stated in GEO, so it's recorded as `unknown`.
-- PEP-seq: obs guide labels differ in class/gene from the feature reference for some alleles. Cell Ranger calls disagree with the guide-UMI argmax for about 2.6–5.8 % of single-guide cells.
-- Ursu: the authors' processed subset caps each variant at 1,000 cells. The canonical data keep all raw cells.
-
-## 5. To fill in after the Stampede3 runs
-
-For each pilot: final `status`, full shapes/nnz/sums, runtime and peak RSS from `metadata/slurm/std_v1_*.log`,
-and output sizes. Expected full shapes:
-
-| Dataset | Cells | Features |
+| Evidence level | Datasets | Count |
 |---|---|---|
-| Ursu KRAS | 150,044 | 24,491 |
-| Ursu TP53 | 162,314 | 24,868 |
-| Perturb-multiome | 152,715 ARC cells | 36,601 genes + per-replicate peaks |
-| PEP-seq | 1,200,369 | 18,132 genes; 2,164 guides |
+| exact_allele_measured | none | **0** |
+| design_only nucleotide alleles, build-verified | PEP-seq (1,533 SNVs, GRCh38); HbF (92 SNV components in 91 designs, 35 compound; GRCh38 chr11) | 1,625 components |
+| site_detected (edit site, no sequence) | Superb-seq (63 / 40 / 941 site columns) | – |
+| guide_detected (locus or gene) | GATA1 (514 locus guides; intended edits pending supplement), Perturb-multiome (19 TFs) | – |
+| construct_variant (ORF) | Ursu KRAS 97 + WT, TP53 98 + WT | 195 ORF labels |
+| observational_genotype | GoT-ChA (JAK2 in patients; 5 loci in cell lines) | – |
+| none per cell | GSE288996 | – |
+
+`cell_genotypes.parquet` exists only for GoT-ChA, which has measured per-cell calls. No guide call or cassette
+measurement was placed in a genotype table.
+
+## 4. Data-quality findings resolved in this round
+
+| Issue | Finding (evidence) | Handling |
+|---|---|---|
+| PEP-seq "10 problematic guides" | They came from a 200k-cell sample. Over all 728,069 single-guide cells, **no guide** meets the flag; the guide-count matrix UMI equals Cell Ranger's UMI at the mapped column for **100 %** of calls (alias map exact). Argmax agreement is 97.2 %; low-agreement guides are 1-UMI calls tied with background guides. | Every assignment keeps the source call and UMI, the matrix UMI, the called guide's UMI fraction, a tie-aware max flag and the tie count; `assignment_confidence` stays null (source provides none). Audit: `audits/PEPseq_guide_call_audit.csv/.json` |
+| Designed vs measured | No dataset measures exact edited alleles per cell | `measured_alleles = 0`; designed alleles in `variants.parquet` with `evidence_level = design_only` |
+| HbF intended edits | Guide feature names encode them; all 92 components REF-verified (chr11 GRCh38) with spacers within 10 bp | `variants.parquet` + `allele_events.parquet` (compound designs) |
+| GATA1 controls | The 10 non-GATA1 guides are the authors' `non_targ_1..10` (HbF feature names, same study) | `non_targeting_guide` with evidence string |
+| NT vs AAVS1 (Perturb-multiome) | Author label "NT" covers NT_1–3 and AAVS1_1–3 | separate control types and control groups |
+| Author-filtered vs raw cells | – | all raw cells kept; author subsets are flags (`qc_pass`, `src_author_analysis_set`, `src_in_author_metadata`, `src_in_author_processed_subset`) |
+| Endogenous edit vs ORF | – | Ursu `orf_overexpression` / `construct_variant`; no nucleotide alleles |
+| ATAC peaks | per replicate / sample | native peaks only; harmonization in a separate derived view (`ATAC_FEATURE_HARMONIZATION_PLAN.md`) |
+| Identifiers | – | cell IDs unique per dataset (`dataset|sample|barcode`, asserted); feature IDs unique (duplicate symbols suffixed); sample IDs from source |
+| Truncated GEO source files | Perturb-multiome rep2 fragments; Superb-seq `GSM8679748_cellByT7Allele_remod10k` (9,432/9,500 rows readable) and `GSM8679747_cellByGene_remod500_t7cleaned` (533/583) | quarantined, recorded in `dataset.yaml`; intact alternative tables used |
+
+## 5. Not verified / open
+
+- Perturb-multiome intervention technology (nuclease vs CRISPRi): `unknown`. Checking the primary publication was not possible here (see the full report).
+- GATA1 intended edits: need the paper's supplementary guide table.
+- Superb-seq benchReps sample-to-guide mapping is inferred from sample names.
+- GoT-ChA genome build unknown; locus coordinates intentionally null.
+- Full-size results for PEP-seq, Ursu and Perturb-multiome: pending the Stampede3 runs.

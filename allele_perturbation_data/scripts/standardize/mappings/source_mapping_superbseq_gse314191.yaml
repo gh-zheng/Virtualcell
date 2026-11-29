@@ -1,5 +1,5 @@
 dataset_id: [superbseq_remod10k, superbseq_remod500, superbseq_benchreps]
-status: planned (converter after pilot acceptance)
+status: converter_implemented          # tested locally; full TACC run pending
 accessions: [GSE314191]          # SuperSeries; GSE284207 fully contained (not counted separately)
 publication: PMID 40909645
 source_files: raw/Superbseq/extracted/GSM*_{cellByGene,cellByT7Allele,cellByT7UMI,cellSummary,editSummary}_*.txt.gz
@@ -21,3 +21,7 @@ evidence:
   never exact_allele_measured (repaired sequence not in tables)
   inferred_guides appears derived from T7 detection -> assignment_evidence guide_inferred, flagged non-independent
 controls: no-guide cells; no_ki sample; benchReps parental lines; bulk mock (GSM8679741-6) as sidecar
+update_2026_11_28:
+  quarantined_source_files: "GSM8679748_cellByT7Allele_remod10k.txt.gz and GSM8679747_cellByGene_remod500_t7cleaned.txt.gz are truncated gzip at the GEO source (size equals GEO filelist); not read"
+  edit_site_matrix: edit_sites.h5ad X = cellByT7UMI (raw T7 UMI per site); other T7 tables kept long-format in cell_edit_site_tables.parquet
+  benchreps_assignment: sample name -> guide mapping (inferred; flagged)

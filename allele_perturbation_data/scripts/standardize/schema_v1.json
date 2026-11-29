@@ -24,7 +24,7 @@
   },
   "enums": {
     "intervention_type": ["prime_editing", "base_editing", "cas9_nuclease", "crispri", "crispra", "orf_overexpression", "control", "none", "unknown"],
-    "target_granularity": ["gene", "locus", "designed_nucleotide", "measured_nucleotide", "protein_variant", "observed_genotype", "none"],
+    "target_granularity": ["gene", "locus", "designed_nucleotide", "measured_nucleotide", "protein_variant", "observed_genotype", "none", "unknown"],
     "evidence_level": ["design_only", "guide_detected", "site_detected", "exact_allele_measured", "construct_variant", "observational_genotype", "unknown"],
     "causal_design": ["experimental_edit", "experimental_expression", "experimental_knockdown", "observational", "unknown"],
     "genome_build_confidence": ["verified", "stated_by_source", "inferred", "unknown"],

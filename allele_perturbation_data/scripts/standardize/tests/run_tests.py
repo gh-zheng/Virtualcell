@@ -170,6 +170,45 @@ def test_ursu_unsorted_mtx_refused():
         assert not (out / "ursu2022_kras" / "rna.h5ad").exists(), "partial output left behind"
 
 
+@test
+def test_gse288996_guide_file_orientation():
+    import convert_crispr_multiome_gse288996 as G
+    with tempfile.TemporaryDirectory() as td:
+        a, b = Path(td) / "a.txt.gz", Path(td) / "b.txt.gz"
+        with gzip.open(a, "wt") as fh:
+            fh.write("693817 ADNP_1\n346442 ADNP_2\n")          # K562 layout: count name
+        with gzip.open(b, "wt") as fh:
+            fh.write("GATA5_1=1\t428555\nNTCTL_1=1\t311483\n")  # iPSC layout: name count
+        da, db = G.parse_guides(a), G.parse_guides(b)
+        assert da.guide_label.tolist() == ["ADNP_1", "ADNP_2"] and da.library_umi_total.tolist() == [693817, 346442]
+        assert db.guide_label.tolist() == ["GATA5_1=1", "NTCTL_1=1"] and db.library_umi_total.tolist() == [428555, 311483]
+
+
+@test
+def test_hbf_design_name_parsing():
+    import convert_gata1_gse215253 as G
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        (root / "metadata/reference").mkdir(parents=True)
+        ref = list("A" * 400)
+        ref[5254783 - G.HBF_REF_START] = "T"                  # REF base for the single edit
+        ref[5254772 - G.HBF_REF_START] = "A"; ref[5254773 - G.HBF_REF_START] = "A"
+        spacer = "CCCCCGGGGGTTTTTCCCCC"
+        start = 5254783 - G.HBF_REF_START - 10
+        ref[start:start + 20] = list(spacer); ref[5254783 - G.HBF_REF_START] = spacer[10]
+        (root / G.HBF_REF).write_text("".join(ref))
+        d = G.parse_hbf_designs(root, [spacer, "S2", "S3", "S4"],
+                                [f"5254783{spacer[10]}_C", "5254772A_G_5254773A_G", "5254775_no_edit", "non_targ_1"])
+        assert d[spacer]["kind"] == "edit" and d[spacer]["components"][0][3] and d[spacer]["spacer_near_edit"]
+        assert d["S2"]["kind"] == "edit" and len(d["S2"]["components"]) == 2 and d["S2"]["event_id"].endswith("event:5254772A_G_5254773A_G")
+        assert d["S3"]["kind"] == "no_edit" and d["S4"]["kind"] == "non_targeting"
+        v, e = G.design_tables("hbf_be_gse215253", d)
+        assert len(v) == 3 and len(e) == 1
+        # S2 has no spacer match in the window -> not verified, no cross-dataset key
+        s2 = v[v.source_variant_id == "5254772A_G"].iloc[0]
+        assert s2.genome_build_confidence == "inferred" and s2.cross_dataset_variant_key is None
+
+
 if __name__ == "__main__":
     for name, status, msg in RESULTS:
         print(f"{status}  {name}" + (f"\n{msg}" if msg else ""))

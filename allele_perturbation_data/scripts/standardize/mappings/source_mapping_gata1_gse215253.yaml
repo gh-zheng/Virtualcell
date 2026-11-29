@@ -1,5 +1,5 @@
 dataset_id: [gata1_be_gse215253, hbf_be_gse215253, cd33_gse215253, mouse_transplant_gse215253]   # separate experimental tasks
-status: planned (converter after pilot acceptance)
+status: converter_implemented          # tested locally; full TACC run pending
 accessions: [GSE215253]
 publication: Martin-Rufino et al. 2023 Cell, PMID 37137305
 source_files: raw/Jorge_GATA1/GSE215253_*_filtered_feature_bc_matrix.h5 (28 GATA1, 8 HbF, 2 CD33, 1 mouse transplant)
@@ -22,3 +22,7 @@ cell_genotypes: absent
 open_items:
   - retrieve guide -> intended edit table (supplement); verify strand, base-editor window, bystanders, build
   - decide CD33 / mouse transplant inclusion (no guides; antibody capture only)
+update_2026_11_28:
+  hbf_designs: "HbF guide feature names encode author-intended base-edit outcomes ('<pos><REF>_<ALT>[...]', '<pos>_no_edit', 'non_targ_k'); 92 SNV components REF-verified on GRCh38 chr11 plus spacer within 10 bp -> variants.parquet (design_only) + allele_events.parquet (35 compound designs)"
+  gata1_controls: "the 10 GATA1 guides outside the GATA1 window are the 10 HbF 'non_targ_k' spacers (same study) -> non_targeting_guide"
+  gata1_intended_edits: still pending the paper supplement (GATA1 feature names are spacers only)
