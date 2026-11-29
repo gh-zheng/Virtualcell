@@ -35,7 +35,7 @@ def dstat(*keys):
 pl, pc, pr = J("PEPseq_label_summary.json"), J("PEPseq_cell_summary.json"), J("PEPseq_cis_response_summary.json")
 ur = {d["dataset"]: d for d in (json.loads((A / "Ursu_summary.json").read_text()) if (A / "Ursu_summary.json").exists() else [])}
 ga, sb, mo, gc = J("GATA1_summary.json"), J("Superbseq_summary.json"), J("Multiome_summary.json"), J("GoT_ChA_summary.json")
-pm, ca = g(mo, "PerturbMultiome", default={}), g(mo, "CAT_ATAC", default={})
+pm, ca = g(mo, "PerturbMultiome", default={}), g(mo, "CAT_ATAC_counts", default={})
 GEO = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc="
 
 inv = []
@@ -65,7 +65,8 @@ add(dataset="GATA1 base-editing Perturb-seq", publication="Martin-Rufino et al. 
     file_size_gb_local=gb, total_cells=g(ga, "cells_total"), qc_passing_cells=NA,
     n_perturbation_conditions=g(ga, "guides"), n_unique_verified_alleles=0, n_designed_alleles=NA,
     n_targeted_genes=NA, rna="yes", atac="no", exact_genotype="no - guide spacer only; guide->edit map not on GEO",
-    controls="guides outside GATA1 locus (identity not annotated on GEO)", biological_replicates=g(ga, "replicate_files"),
+    controls=f"{g(ga,'guides_not_in_window')} guides outside GATA1 locus ({g(ga,'control_cells')} cells); identity not annotated on GEO",
+    biological_replicates=g(ga, "replicate_files"),
     access="public", download_status=st)
 st, gb = dstat("Superbseq")
 add(dataset="Superb-seq", publication="PMID 40909645", accession="GSE314191 (SuperSeries; GSE284207 is a subset)",
@@ -84,8 +85,10 @@ add(dataset="Perturb-multiome (TF KO)", publication="PMID 40179192", accession="
 st, gb = dstat("CAT_ATAC")
 add(dataset="CRISPR+RNA+ATAC (GSE288996)", publication="PMID 41218606", accession="GSE288996", download_url=GEO + "GSE288996",
     file_format="MTX + tsv; fragments on TACC", file_size_gb_local=gb, total_cells=g(ca, "cells_total"),
-    qc_passing_cells=NA, n_perturbation_conditions=g(ca, "n_guides"), n_unique_verified_alleles=0, n_designed_alleles=0,
-    n_targeted_genes=NA, rna="yes", atac="yes", exact_genotype="no - gene-level CRISPR", controls=NA,
+    qc_passing_cells=NA, n_perturbation_conditions=f"{g(ca,'k562_guides')} K562 guides", n_unique_verified_alleles=0,
+    n_designed_alleles=0, n_targeted_genes=g(ca, "k562_target_genes"), rna="yes", atac="yes (same barcodes)",
+    exact_genotype="no - gene-level CRISPR; per-cell guide calls NOT in GEO processed files",
+    controls=f"{g(ca,'k562_NTC_guides')} non-targeting guides; DMSO vs dasatinib",
     biological_replicates="2 per K562 condition", access="public", download_status=st)
 st, gb = dstat("GoT_ChA")
 add(dataset="GoT-ChA", publication="PMID 38720070", accession="GSE203251 (SubSeries of GSE204912)", download_url=GEO + "GSE203251",
@@ -102,7 +105,7 @@ for name in ("CRAFTseq", "scSNV-seq", "OSCAR multiome", "NeurIPS 2021 multiome (
         n_designed_alleles=NA, n_targeted_genes=NA, rna=NA, atac=NA, exact_genotype=NA, controls=NA,
         biological_replicates=NA, access=NA,
         download_status="not verified - reference research blocked in this session")
-pd.DataFrame(inv).to_csv(R / "MASTER_DATASET_INVENTORY.csv", index=False)
+pd.DataFrame(inv).fillna(NA).replace("", NA).to_csv(R / "MASTER_DATASET_INVENTORY.csv", index=False)
 
 # ---------- allele label audit ----------
 lab = []
@@ -117,7 +120,8 @@ L(dataset="PEP-seq", label_type="designed pegRNA (chr_pos_REF_ALT in name)", dis
 for gene in ("KRAS", "TP53"):
     u = ur.get(f"Ursu_{gene}", {})
     L(dataset=f"Ursu {gene}", label_type="protein variant ORF (barcode)", distinct_labels=g(u, "single_variant_labels"),
-      distinct_alleles=g(u, "missense_or_other_labels"), genes=1, cells_with_single_label=g(u, "label_counts_qc"),
+      distinct_alleles=g(u, "missense_or_other_labels"), genes=1,
+      cells_with_single_label=sum(v for k, v in g(u, "label_counts_qc", default={}).items() if k not in ("unassigned", "multiple")) if u else NA,
       median_cells_per_allele=g(u, "median_cells_per_variant"),
       supporting_evidence="ORF barcode reads per cell (variants2cell)", measured_edit_per_cell="n/a (exogenous ORF)",
       ref_alt_available="protein-level only; cDNA codon not in GEO files",
@@ -141,26 +145,35 @@ L(dataset="Perturb-multiome", label_type="sgRNA -> TF gene KO", distinct_labels=
   genes=g(pm, "TF_targets"), cells_with_single_label=g(pm, "annotated_cells"), median_cells_per_allele=NA,
   supporting_evidence="guide capture in same multiome cell", measured_edit_per_cell="no", ref_alt_available="no",
   ambiguities="gene-level only")
-pd.DataFrame(lab).to_csv(R / "ALLELE_LABEL_AUDIT.csv", index=False)
+pd.DataFrame(lab).fillna(NA).replace("", NA).to_csv(R / "ALLELE_LABEL_AUDIT.csv", index=False)
 
 # ---------- QC summary ----------
 qc = []
 def Q(**k): qc.append(k)
 Q(dataset="PEP-seq", modality="RNA", cells=g(pc, "analysis_set_cells"), median_umis=g(pc, "qc_median_total_counts"),
   median_genes_or_peaks=g(pc, "qc_median_genes"), pct_mt_median=g(pc, "qc_median_pct_mt"), sparsity=NA,
-  replicate_structure="3 reps x d4/d10/d17; 4 GEM-X lanes", response_signal=json.dumps(pr)[:400] if pr else NA)
+  replicate_structure="3 reps x d4/d10/d17; 4 GEM-X lanes",
+  response_signal=(f"cis target gene q<0.05 (down): PTC {g(pr,'PTC_NMD','n_down_q_lt_0_05')}/{g(pr,'PTC_NMD','alleles_tested')}, "
+                   f"eQTL {g(pr,'eQTL','n_q_lt_0_05')}/{g(pr,'eQTL','alleles_tested')}, sQTL {g(pr,'sQTL','n_q_lt_0_05')}/{g(pr,'sQTL','alleles_tested')}, "
+                   f"SYN control {g(pr,'SYN_CONTROL','n_q_lt_0_05')}/{g(pr,'SYN_CONTROL','alleles_tested')}; "
+                   f"PTC vs matched SYN down q<0.05 {g(pr,'PTC_vs_matched_SYN','n_down_q_lt_0_05')}/{g(pr,'PTC_vs_matched_SYN','pairs')}") if pr else NA)
 for gene in ("KRAS", "TP53"):
     u = ur.get(f"Ursu_{gene}", {})
     Q(dataset=f"Ursu {gene}", modality="RNA", cells=g(u, "cells_qc_pass_author"), median_umis=g(u, "median_umis_qc"),
       median_genes_or_peaks=g(u, "median_genes_qc"), pct_mt_median=NA, sparsity=g(u, "sparsity"),
       replicate_structure=f"{g(u,'batches')} 10x channels (odd/even split used as halves)",
-      response_signal=(f"{g(u,'missense_exceeding_syn95')}/{g(u,'missense_or_other_labels')} non-synonymous labels exceed "
-                       f"synonymous 95th pct L2; median half-split r missense {g(u,'median_half_split_r_missense')} "
-                       f"vs synonymous {g(u,'median_half_split_r_synonymous')}") if u else NA)
-Q(dataset="GATA1 base editing", modality="RNA", cells=g(ga, "cells_total"), median_umis=NA, median_genes_or_peaks=NA,
+      response_signal=(f"{g(u,'missense_half_split_r_above_syn95')}/{g(u,'missense_or_other_labels')} non-synonymous variants have "
+                       f"half-split logFC r above synonymous 95th pct ({g(u,'syn_half_split_r_95pct')}); median r missense "
+                       f"{g(u,'median_half_split_r_missense'):.2f} vs synonymous {g(u,'median_half_split_r_synonymous'):.3f}; "
+                       f"processed set capped at 1,000 cells/variant") if u else NA)
+gq = pd.read_csv(A / "GATA1_replicate_qc.csv") if (A / "GATA1_replicate_qc.csv").exists() else None
+Q(dataset="GATA1 base editing", modality="RNA", cells=g(ga, "cells_total"),
+  median_umis=f"{gq.median_umis.median():.0f} (median of replicate medians)" if gq is not None else NA,
+  median_genes_or_peaks=f"{gq.median_genes.median():.0f}" if gq is not None else NA,
   pct_mt_median=NA, sparsity=NA, replicate_structure=f"{g(ga,'replicate_files')} replicate captures",
-  response_signal=(f"{g(ga,'GATA1_guides_exceeding_null95')}/{g(ga,'guides_matching_GATA1_window')} GATA1-window guides exceed "
-                   f"control-guide 95th pct; median half-split r {g(ga,'median_half_split_r_GATA1_guides')}") if ga else NA)
+  response_signal=(f"{g(ga,'GATA1_guides_z_gt_3')}/{g(ga,'GATA1_guides_tested')} GATA1 guides z>3 and "
+                   f"{g(ga,'GATA1_guides_z_gt_5')} z>5 vs cell-count-matched control null; half-split r median "
+                   f"{g(ga,'median_half_split_r_GATA1_guides'):.2f} (all) / {g(ga,'median_half_split_r_z_gt_5'):.2f} (z>5)") if ga else NA)
 Q(dataset="Superb-seq", modality="RNA", cells=g(sb, "cells_total"), median_umis=g(sb, "median_umis"),
   median_genes_or_peaks=g(sb, "median_genes"), pct_mt_median=NA, sparsity=NA, replicate_structure=g(sb, "replicates"),
   response_signal=g(sb, "response_signal"))
@@ -172,5 +185,5 @@ Q(dataset="GoT-ChA", modality="ATAC (+RNA in DOGMA subset)", cells=g(gc, "patien
   median_umis=f"ATAC fragments-in-cell {g(gc,'median_nCount_ATAC')}", median_genes_or_peaks=g(gc, "median_nFeature_Peaks"),
   pct_mt_median=NA, sparsity=NA, replicate_structure=f"{g(gc,'patients')} patients / {g(gc,'patient_samples')} samples",
   response_signal="not computed (needs fragments; on TACC plan)")
-pd.DataFrame(qc).to_csv(R / "QC_SUMMARY.csv", index=False)
+pd.DataFrame(qc).fillna(NA).replace("", NA).to_csv(R / "QC_SUMMARY.csv", index=False)
 print("wrote", [p.name for p in R.glob("*.csv")])

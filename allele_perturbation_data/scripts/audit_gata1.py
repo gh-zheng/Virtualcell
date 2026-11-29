@@ -45,12 +45,16 @@ files = sorted(raw.glob("GSE215253_perturb_BE_seq_GATA1_rep*_filtered_feature_bc
                key=lambda p: int(re.search(r"rep(\d+)", p.name).group(1)))
 qc_rows, assign, pb = [], [], {}
 gene_names = None
+ctrl_rows = []          # per-cell GEX of cells assigned to guides outside the GATA1 window
+ctrl_names = None
 for f in files:
     rep = re.search(r"(rep\d+)", f.name).group(1)
     X, ft, nm, bc = load(f)
     gex, gd = ft == "Gene Expression", ft == "CRISPR Guide Capture"
     G, R = X[:, gex], X[:, gd].toarray()
-    if gene_names is None: gene_names, guide_names = nm[gex], nm[gd]
+    if gene_names is None:
+        gene_names, guide_names = nm[gex], nm[gd]
+        ctrl_names = {gname for gname in guide_names if not locate(gname)}
     assert (nm[gd] == guide_names).all()
     umis = np.asarray(G.sum(1)).ravel(); ngen = np.diff(G.indptr)
     gtot = R.sum(1); top = R.argmax(1); topv = R.max(1)
@@ -61,6 +65,8 @@ for f in files:
     a = pd.DataFrame(dict(replicate=rep, barcode=bc, guide=np.where(ok, guide_names[top], "unassigned"),
                           umis=umis))
     assign.append(a)
+    cidx = np.where(ok & a.guide.isin(ctrl_names).values)[0]
+    if len(cidx): ctrl_rows.append(G[cidx])
     # pseudobulk raw sums per (guide, replicate)
     for gname in np.unique(a.guide[ok]):
         idx = np.where(ok & (a.guide.values == gname))[0]
@@ -108,12 +114,26 @@ for g in gt.spacer:
 gt["logFC_L2_vs_nonGATA1_guides"], gt["half_split_logFC_r"] = l2, rr
 gt.to_csv(out / "GATA1_guide_table.csv", index=False)
 
-# control null: leave-one-out control guide vs remaining controls
-null = []
-for g in ctrl:
-    v = pooled([g], reps); rest = pooled(ctrl - {g}, reps)
-    if v is None or rest is None or v.sum() == 0: continue
-    null.append(float(np.linalg.norm(np.log2(cpm(v)[expr] + 1) - np.log2(cpm(rest)[expr] + 1))))
+# ---- cell-count-matched null ----
+# L2 of a pseudobulk logFC shrinks with cell number, so each guide is compared with random
+# subsets of control-guide cells of the SAME size (vs the remaining control cells).
+C = sp.vstack(ctrl_rows).tocsr(); nC = C.shape[0]
+rng = np.random.default_rng(0); N_DRAW = 50
+null_cache = {}
+def null_L2(n):
+    if n not in null_cache:
+        vals = []
+        for _ in range(N_DRAW):
+            pick = np.zeros(nC, bool); pick[rng.choice(nC, size=min(n, nC // 2), replace=False)] = True
+            a_ = np.asarray(C[pick].sum(0)).ravel(); b_ = np.asarray(C[~pick].sum(0)).ravel()
+            vals.append(np.linalg.norm(np.log2(cpm(a_)[expr] + 1) - np.log2(cpm(b_)[expr] + 1)))
+        null_cache[n] = (float(np.mean(vals)), float(np.std(vals, ddof=1)))
+    return null_cache[n]
+bins = lambda n: int(min(max(10, round(n / 10) * 10), nC // 2))   # reuse nulls for similar n
+mu_sd = gt.cells_assigned.map(lambda n: null_L2(bins(n)) if n >= 10 else (np.nan, np.nan))
+gt["null_L2_mean"] = [m for m, s_ in mu_sd]; gt["null_L2_sd"] = [s_ for m, s_ in mu_sd]
+gt["L2_z_vs_count_matched_null"] = (gt.logFC_L2_vs_nonGATA1_guides - gt.null_L2_mean) / gt.null_L2_sd
+gt.to_csv(out / "GATA1_guide_table.csv", index=False)
 tg = gt[gt.hits_in_GATA1_window > 0]
 summary = dict(
     dataset="GATA1_base_editing", accession="GSE215253", replicate_files=len(files),
@@ -123,8 +143,13 @@ summary = dict(
     guides_not_in_window=int(len(ctrl)),
     median_cells_per_GATA1_guide=float(tg.cells_assigned.median()),
     assignment_rule=f"top guide UMIs >= {MIN_UMI} and >= {MIN_FRAC:.0%} of guide UMIs (heuristic)",
-    control_guide_L2_null_95pct=float(np.quantile(null, .95)) if null else None,
-    GATA1_guides_exceeding_null95=int((tg.logFC_L2_vs_nonGATA1_guides > np.quantile(null, .95)).sum()) if null else None,
+    control_cells=int(nC), null="per-guide random control-cell subsets of equal size (50 draws)",
+    GATA1_guides_tested=int(tg.L2_z_vs_count_matched_null.notna().sum()),
+    GATA1_guides_z_gt_3=int((tg.L2_z_vs_count_matched_null > 3).sum()),
+    GATA1_guides_z_gt_5=int((tg.L2_z_vs_count_matched_null > 5).sum()),
+    spearman_rawL2_vs_cells=float(tg[["logFC_L2_vs_nonGATA1_guides", "cells_assigned"]].corr("spearman").iloc[0, 1]),
+    spearman_z_vs_cells=float(tg[["L2_z_vs_count_matched_null", "cells_assigned"]].corr("spearman").iloc[0, 1]),
+    median_half_split_r_z_gt_5=float(tg.half_split_logFC_r[tg.L2_z_vs_count_matched_null > 5].median()),
     median_half_split_r_GATA1_guides=float(tg.half_split_logFC_r.median()),
     genotype_evidence="guide spacer identity only; intended base edit per guide not in GEO files; no per-cell genotyping",
     genome_build="GRCh38 (10x feature genome field)",

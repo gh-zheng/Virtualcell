@@ -1,0 +1,208 @@
+{
+  "schema_version": "1.0.0",
+  "date": "2026-11-28",
+  "description": "Canonical raw-count standardization schema for allele_perturbation_data (see reports/standardization_v1/SCHEMA_V1.md).",
+  "null_semantics": {
+    "null": "value not provided by the source or not measured; never means zero, WT, or 'no perturbation'",
+    "unknown": "enum value used when the source exists but the category cannot be determined from evidence",
+    "missing_feature": "a gene/peak absent from a dataset's native feature list is unmeasured, not zero"
+  },
+  "id_rules": {
+    "cell_id": "<dataset_id>|<sample_id>|<source_barcode>; '|' and '%' inside components are percent-encoded (%7C, %25)",
+    "intervention_id": "<dataset_id>:<kind>:<source_key>",
+    "variant_id": "<dataset_id>:var:<chrom>:<pos>:<ref>:<alt>",
+    "cross_dataset_variant_key": "<build>:<chrom>:<pos>:<ref>:<alt>, only when genome_build_confidence == 'verified'",
+    "feature_id": "unique per dataset/modality; source ID retained in source_feature_id"
+  },
+  "matrix_invariants": {
+    "X_format": "csr_matrix (cells x features)",
+    "X_dtype": ["int32", "int64"],
+    "X_values": "nonnegative integers (raw counts); no normalized/log/scaled/imputed values",
+    "obs_names": "== cell_id, unique",
+    "var_names": "== feature_id, unique",
+    "required_checks": ["shape", "nnz", "total_sum", "row_sums_sha256", "col_sums_sha256", "integer", "nonnegative", "reopen_roundtrip"]
+  },
+  "enums": {
+    "intervention_type": ["prime_editing", "base_editing", "cas9_nuclease", "crispri", "crispra", "orf_overexpression", "control", "none", "unknown"],
+    "target_granularity": ["gene", "locus", "designed_nucleotide", "measured_nucleotide", "protein_variant", "observed_genotype", "none"],
+    "evidence_level": ["design_only", "guide_detected", "site_detected", "exact_allele_measured", "construct_variant", "observational_genotype", "unknown"],
+    "causal_design": ["experimental_edit", "experimental_expression", "experimental_knockdown", "observational", "unknown"],
+    "genome_build_confidence": ["verified", "stated_by_source", "inferred", "unknown"],
+    "assignment_evidence": ["guide_detected", "guide_inferred", "experimental_group", "orf_barcode_detected", "site_edit_detected", "unknown"],
+    "count_unit": ["UMI", "read", "estimated", "fragments", "reads", "binary_original", "unknown"],
+    "assay_coverage": ["whole_transcriptome", "targeted_probe_panel", "peaks_native", "antibody_panel", "unknown"],
+    "control_type": ["non_targeting_guide", "safe_harbor_targeting_guide", "wt_orf", "synonymous_orf", "position_matched_synonymous_edit", "no_guide_detected", "untreated", "unedited_same_sample", "vehicle", "mock", "none"],
+    "variant_type": ["SNV", "MNV", "insertion", "deletion", "indel", "complex"],
+    "reference_validation": ["ref_base_matches", "ref_base_mismatch", "not_validated"],
+    "genotype_call": ["WT", "HET", "MUT", "HOM_ALT", "not_detected", "no_call"]
+  },
+  "tables": {
+    "cells": {
+      "primary_key": ["cell_id"],
+      "extra_columns": "allowed with prefix 'src_' (verbatim source fields)",
+      "columns": {
+        "cell_id": {"type": "string", "nullable": false},
+        "source_cell_id": {"type": "string", "nullable": false},
+        "dataset_id": {"type": "string", "nullable": false},
+        "sample_id": {"type": "string", "nullable": false},
+        "library_id": {"type": "string", "nullable": true},
+        "lane_id": {"type": "string", "nullable": true},
+        "replicate_id": {"type": "string", "nullable": true},
+        "batch_id": {"type": "string", "nullable": true},
+        "donor_id": {"type": "string", "nullable": true},
+        "cell_line": {"type": "string", "nullable": true},
+        "cell_type": {"type": "string", "nullable": true},
+        "cell_type_source": {"type": "string", "nullable": true},
+        "timepoint_value": {"type": "float64", "nullable": true},
+        "timepoint_unit": {"type": "string", "nullable": true},
+        "treatment": {"type": "string", "nullable": true},
+        "dose": {"type": "float64", "nullable": true},
+        "dose_unit": {"type": "string", "nullable": true},
+        "condition_source": {"type": "string", "nullable": true},
+        "has_rna": {"type": "bool", "nullable": false},
+        "has_atac": {"type": "bool", "nullable": false},
+        "has_adt": {"type": "bool", "nullable": false},
+        "qc_pass": {"type": "bool", "nullable": true},
+        "qc_reason": {"type": "string", "nullable": true},
+        "assignment_state": {"type": "string", "nullable": false, "enum_values": ["single", "multiple", "none", "not_applicable", "unknown"]},
+        "n_interventions": {"type": "int64", "nullable": false},
+        "source_file": {"type": "string", "nullable": false}
+      }
+    },
+    "interventions": {
+      "primary_key": ["intervention_id"],
+      "extra_columns": "allowed with prefix 'src_'",
+      "columns": {
+        "intervention_id": {"type": "string", "nullable": false},
+        "dataset_id": {"type": "string", "nullable": false},
+        "source_intervention_label": {"type": "string", "nullable": false},
+        "intervention_type": {"type": "string", "nullable": false, "enum": "intervention_type"},
+        "target_granularity": {"type": "string", "nullable": false, "enum": "target_granularity"},
+        "evidence_level": {"type": "string", "nullable": false, "enum": "evidence_level"},
+        "causal_design": {"type": "string", "nullable": false, "enum": "causal_design"},
+        "target_gene_source": {"type": "string", "nullable": true},
+        "target_gene_ensembl": {"type": "string", "nullable": true},
+        "guide_id": {"type": "string", "nullable": true},
+        "guide_spacer": {"type": "string", "nullable": true},
+        "pegRNA_id": {"type": "string", "nullable": true},
+        "intended_variant_id": {"type": "string", "nullable": true},
+        "protein_change": {"type": "string", "nullable": true},
+        "construct_id": {"type": "string", "nullable": true},
+        "is_control": {"type": "bool", "nullable": false},
+        "control_type": {"type": "string", "nullable": false, "enum": "control_type"},
+        "protocol": {"type": "string", "nullable": true},
+        "publication_reference": {"type": "string", "nullable": true}
+      }
+    },
+    "variants": {
+      "primary_key": ["variant_id"],
+      "extra_columns": "allowed with prefix 'src_'",
+      "columns": {
+        "variant_id": {"type": "string", "nullable": false},
+        "dataset_id": {"type": "string", "nullable": false},
+        "source_variant_id": {"type": "string", "nullable": false},
+        "species": {"type": "string", "nullable": false},
+        "genome_build": {"type": "string", "nullable": true},
+        "genome_build_confidence": {"type": "string", "nullable": false, "enum": "genome_build_confidence"},
+        "chrom": {"type": "string", "nullable": false},
+        "pos_1based": {"type": "int64", "nullable": false},
+        "ref": {"type": "string", "nullable": false},
+        "alt": {"type": "string", "nullable": false},
+        "variant_type": {"type": "string", "nullable": false, "enum": "variant_type"},
+        "target_gene": {"type": "string", "nullable": true},
+        "protein_change": {"type": "string", "nullable": true},
+        "reference_validation": {"type": "string", "nullable": false, "enum": "reference_validation"},
+        "normalization_algorithm": {"type": "string", "nullable": true},
+        "cross_dataset_variant_key": {"type": "string", "nullable": true},
+        "evidence_of_design": {"type": "string", "nullable": false},
+        "evidence_level": {"type": "string", "nullable": false, "enum": "evidence_level"},
+        "source_file": {"type": "string", "nullable": false}
+      }
+    },
+    "cell_interventions": {
+      "primary_key": ["cell_id", "intervention_id"],
+      "extra_columns": "allowed with prefix 'src_'",
+      "columns": {
+        "cell_id": {"type": "string", "nullable": false},
+        "intervention_id": {"type": "string", "nullable": false},
+        "assignment_method": {"type": "string", "nullable": false},
+        "assignment_evidence": {"type": "string", "nullable": false, "enum": "assignment_evidence"},
+        "evidence_level": {"type": "string", "nullable": false, "enum": "evidence_level"},
+        "assignment_confidence": {"type": "float64", "nullable": true},
+        "guide_umi": {"type": "int64", "nullable": true},
+        "is_primary": {"type": "bool", "nullable": false},
+        "is_ambiguous": {"type": "bool", "nullable": false},
+        "raw_label": {"type": "string", "nullable": false},
+        "source_file": {"type": "string", "nullable": false}
+      }
+    },
+    "cell_genotypes": {
+      "primary_key": ["cell_id", "variant_id"],
+      "extra_columns": "allowed with prefix 'src_'",
+      "note": "ONLY measured per-cell genetic calls; guide identity or cassette fidelity never populates this table",
+      "columns": {
+        "cell_id": {"type": "string", "nullable": false},
+        "variant_id": {"type": "string", "nullable": false},
+        "genotype_call": {"type": "string", "nullable": false, "enum": "genotype_call"},
+        "ref_reads": {"type": "int64", "nullable": true},
+        "alt_reads": {"type": "int64", "nullable": true},
+        "total_reads": {"type": "int64", "nullable": true},
+        "zygosity": {"type": "string", "nullable": true},
+        "allele_dosage": {"type": "float64", "nullable": true},
+        "call_confidence": {"type": "float64", "nullable": true},
+        "assay": {"type": "string", "nullable": false},
+        "is_endogenous": {"type": "bool", "nullable": false},
+        "is_edited": {"type": "bool", "nullable": true},
+        "evidence_source": {"type": "string", "nullable": false},
+        "missingness_reason": {"type": "string", "nullable": true}
+      }
+    },
+    "features_rna": {
+      "primary_key": ["feature_id"],
+      "extra_columns": "allowed with prefix 'src_'",
+      "columns": {
+        "feature_id": {"type": "string", "nullable": false},
+        "source_feature_id": {"type": "string", "nullable": false},
+        "symbol_source": {"type": "string", "nullable": true},
+        "ensembl_id_versioned": {"type": "string", "nullable": true},
+        "ensembl_id": {"type": "string", "nullable": true},
+        "id_mapping_status": {"type": "string", "nullable": false, "enum_values": ["source_ensembl", "mapped_unique", "mapped_ambiguous", "unmapped", "not_attempted"]},
+        "assay_coverage": {"type": "string", "nullable": false, "enum": "assay_coverage"},
+        "feature_type_source": {"type": "string", "nullable": true},
+        "source_order": {"type": "int64", "nullable": false}
+      }
+    },
+    "features_atac": {
+      "primary_key": ["feature_id"],
+      "extra_columns": "allowed with prefix 'src_'",
+      "columns": {
+        "feature_id": {"type": "string", "nullable": false},
+        "source_feature_id": {"type": "string", "nullable": false},
+        "feature_space_id": {"type": "string", "nullable": false},
+        "chrom": {"type": "string", "nullable": false},
+        "start": {"type": "int64", "nullable": false},
+        "end": {"type": "int64", "nullable": false},
+        "coordinate_convention": {"type": "string", "nullable": false},
+        "genome_build": {"type": "string", "nullable": true},
+        "genome_build_confidence": {"type": "string", "nullable": false, "enum": "genome_build_confidence"},
+        "source_order": {"type": "int64", "nullable": false}
+      }
+    },
+    "controls": {
+      "primary_key": ["control_group_id"],
+      "extra_columns": "allowed with prefix 'src_'",
+      "columns": {
+        "control_group_id": {"type": "string", "nullable": false},
+        "dataset_id": {"type": "string", "nullable": false},
+        "control_type": {"type": "string", "nullable": false, "enum": "control_type"},
+        "control_intervention_ids": {"type": "string", "nullable": true},
+        "context_keys": {"type": "string", "nullable": false},
+        "eligible_intervention_scope": {"type": "string", "nullable": false},
+        "matching_variables": {"type": "string", "nullable": false},
+        "n_cells": {"type": "int64", "nullable": false},
+        "compatibility_notes": {"type": "string", "nullable": true},
+        "confounders": {"type": "string", "nullable": true}
+      }
+    }
+  }
+}

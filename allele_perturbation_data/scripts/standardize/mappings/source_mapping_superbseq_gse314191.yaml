@@ -1,0 +1,23 @@
+dataset_id: [superbseq_remod10k, superbseq_remod500, superbseq_benchreps]
+status: planned (converter after pilot acceptance)
+accessions: [GSE314191]          # SuperSeries; GSE284207 fully contained (not counted separately)
+publication: PMID 40909645
+source_files: raw/Superbseq/extracted/GSM*_{cellByGene,cellByT7Allele,cellByT7UMI,cellSummary,editSummary}_*.txt.gz
+matrix:
+  source: dense TSV cells x genes (remod10k 9,500 x 62,754; benchReps 24,714 cells)
+  canonical: rna.h5ad int32 CSR, built by streaming the TSV in row chunks (never fully dense in memory)
+  t7cleaned variants: kept as noncanonical layers/sidecars, documented
+count_unit: UMI (to confirm from paper; SPLiT-seq style)
+features: source column names kept (mixed symbols / Ensembl IDs); id_mapping_status per feature
+genome_build: hg38 implied by site names (stated_by_source)
+cells:
+  cell_id: "<dataset_id>|<sample>|<bc_wells>"   # SPLiT well combination IDs
+interventions:
+  one_row_per: guide label (inferred_guides) and/or edit site
+  intervention_type: cas9_nuclease
+  target_granularity: locus
+evidence:
+  site_edit_detected from cellByT7Allele (per-site T7 UMI) joined to editSummary by exact site name
+  never exact_allele_measured (repaired sequence not in tables)
+  inferred_guides appears derived from T7 detection -> assignment_evidence guide_inferred, flagged non-independent
+controls: no-guide cells; no_ki sample; benchReps parental lines; bulk mock (GSM8679741-6) as sidecar

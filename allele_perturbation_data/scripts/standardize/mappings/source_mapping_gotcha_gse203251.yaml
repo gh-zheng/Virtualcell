@@ -1,0 +1,27 @@
+dataset_id: [gotcha_patients_gse203251, gotcha_celllines_gse203251]
+status: planned (converter after pilot acceptance)
+accessions: [GSE203251]          # SubSeries of GSE204912
+publication: PMID 38720070
+source_files:
+  metadata: raw/GoT_ChA/GSE203251_MetadataPatients.csv.gz, GSE203251_MetadataMultiplexing.csv.gz
+  adt: raw/GoT_ChA/GSM*_CITE_features.{mtx,barcodes,genes}.txt.gz   # cells x ADTs, real values
+  fragments: TACC (33 files)
+representation:
+  atac: fragment-backed dataset (manifest + cell metadata); no peak count matrix on GEO -> do NOT fabricate one
+  adt: protein.h5ad only for barcodes that map 1:1 to metadata cells after verified barcode transformation
+  rna: none (DOGMA RNA counts not in processed files)
+genome_build: unknown (not stated) -> validate before any ATAC feature harmonization
+cells:
+  cell_id: "<dataset_id>|<Sample>_<Method>|<barcode>"
+  donor_id: Patient
+  treatment: Treatment
+  diagnosis: src_Diagnosis
+interventions: none (observational)
+cell_genotypes:
+  source: JAK2_WTcount, JAK2_MUTcount, JAK2_Genotype (patients); *_WTcount/*_MUTcount/*_genotype_call (cell lines)
+  genotype_call: WT/HET/MUT; 'Not_detected' -> not_detected (never WT)
+  is_endogenous: true
+  is_edited: false
+  evidence_source: targeted genotyping reads per cell (GoT-ChA)
+  variant: JAK2 V617F hotspot - nucleotide coordinates to be added only after build verification
+causal_design: observational

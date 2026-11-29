@@ -1,0 +1,45 @@
+dataset_id: [ursu2022_kras, ursu2022_tp53]      # one output per gene
+status: pilot_converter_implemented              # scripts/standardize/convert_ursu.py
+accessions: [GSE161824]
+publication_doi: 10.1038/s41587-021-01160-7
+source_files (per gene):
+  counts: raw/Ursu_KRAS_TP53/GSE161824_A549_<GENE>.rawcounts.matrix.mtx.gz
+  cells: ...rawcounts.cells.csv.gz            # 1 column, no header
+  genes: ...rawcounts.genes.csv.gz            # symbols only
+  labels: ...variants2cell.csv.gz             # TAB-separated despite .csv
+  author_subset: ...processed.cells.csv.gz, ...processed.cells.metadata.csv.gz
+matrix:
+  source: MatrixMarket coordinate integer, CELLS x GENES, 1-based, row-sorted (verified - KRAS 554,092,301 and TP53 571,382,528 entries)
+  canonical: rna.h5ad X int32 CSR (streamed); converter refuses unsorted input
+  not_used: processed.matrix.mtx.gz (normalized; not downloaded)
+count_unit: UMI
+assay_coverage: whole_transcriptome
+features:
+  feature_id: source symbol; duplicate symbols suffixed '#k' (source symbol kept)
+  ensembl: not mapped in v1 (id_mapping_status not_attempted) - requires an explicit annotation release
+cells:
+  cell_id: "ursu2022_<gene>|channel<batch>|<barcode>"   # barcode suffix '-1-<batch>' must equal variants2cell.batch
+  sample_id/library_id: channel<batch> (32 10x channels)
+  cell_line: A549
+  qc_pass: null (source has no pure QC flag); src_in_author_processed_subset flags authors' processed cells
+  assignment_state: variant 'unassigned' -> none, 'multiple' -> multiple, else single
+interventions:
+  one_row_per: ORF label column in variants2cell (KRAS 97 + WT; TP53 98 incl. WT)
+  intervention_type: orf_overexpression
+  target_granularity: protein_variant
+  evidence_level: construct_variant
+  causal_design: experimental_expression
+  protein_change: source label (e.g. G12D); WT -> null
+  controls: WT -> wt_orf; X#X synonymous -> synonymous_orf
+  never: inferred nucleotide alleles from protein names
+variants: empty by design
+cell_interventions:
+  single: one row, guide_umi = ORF barcode count for that label
+  multiple: one row per label in variant.detailed_multi, is_ambiguous = true, is_primary = false
+  assignment_evidence: orf_barcode_detected
+cell_genotypes: absent
+controls: "wt_orf (small) and synonymous_orf, matched by batch_id"
+anomalies:
+  - author processed subset capped at 1,000 cells per variant; exactly 1,000 unassigned + 1,000 multiple
+  - WT group small (KRAS 644 / TP53 356 in author subset)
+  - ORFs expressed on top of the endogenous gene

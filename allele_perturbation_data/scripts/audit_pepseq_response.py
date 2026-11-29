@@ -37,7 +37,8 @@ with h5py.File(H5, "r") as h:
     keep = o.index.intersection(cells)
     o = o.loc[keep]
     sym2col = {s: i for i, s in enumerate(symbols)}
-    ens2col = {s: i for i, s in enumerate(genes)}
+    ens_ids = var["gene_ids"].astype(str).values if "gene_ids" in var else genes.values
+    ens2col = {s: i for i, s in enumerate(ens_ids)}
     o["gcol"] = [sym2col.get(t, ens2col.get(t, -1)) for t in o.target_gene.astype(str)]
     need = np.unique(o.gcol[o.gcol >= 0])
     colmap = -np.ones(len(genes), dtype=np.int64); colmap[need] = np.arange(len(need))
@@ -46,7 +47,7 @@ with h5py.File(H5, "r") as h:
     X = h["X"]; enc = X.attrs.get("encoding-type")
     assert enc == "csr_matrix", f"expected CSR, got {enc}"
     indptr = X["indptr"][:]
-    step = 50_000
+    step = 20_000  # ~5.8e9 nonzeros overall; ~100M per chunk keeps peak RAM < ~4 GB
     for s in range(0, len(cells), step):
         e = min(s + step, len(cells)); a, b = indptr[s], indptr[e]
         d, ix = X["data"][a:b], X["indices"][a:b]
@@ -57,7 +58,7 @@ with h5py.File(H5, "r") as h:
         tot += np.bincount(r, weights=v, minlength=len(rows))
         k = colmap[c] >= 0
         vals[r[k], colmap[c[k]]] = v[k]
-        print(f"rows {e}/{len(cells)}", flush=True)
+        if (e // step) % 10 == 0 or e == len(cells): print(f"rows {e}/{len(cells)}", flush=True)
 
 cp10k = vals / np.maximum(tot, 1)[:, None] * 1e4
 o["row"] = rowpos[pos[o.index].values]

@@ -1,0 +1,54 @@
+dataset_id: pepseq_gse349414
+status: pilot_converter_implemented          # scripts/standardize/convert_pepseq.py
+accessions: [GSE349414, GSE349416]
+source_files:
+  counts: raw/PEPseq/GSE349414_PEPseq_HEK293T_PE7_singlecell_all_cells_raw_counts.h5ad   # MD5 77ef7ecd... = submitter
+  qc_membership: raw/PEPseq/GSE349414_PEPseq_HEK293T_PE7_singlecell_QC_filtered_normalized.h5ad (obs only; TACC) | processed/PEPseq/GSE349414_QC_filtered_obs.csv.gz (local)
+  feature_reference: raw/PEPseq/GSE349414_feature_reference.csv.gz
+  cassette_fidelity: raw/PEPseq/GSE349416_guide_counts_by_sample.csv.gz
+  ref_check: metadata/reference/pepseq_ref_check_GRCh38.tsv
+matrix:
+  source: X, CSR, cells x genes, float32 integer-valued UMI, 1,200,369 x 18,132
+  canonical: rna.h5ad X int32 CSR, values unchanged (integer + nonnegative verified per block)
+  noncanonical_not_used: QC h5ad X (normalize_total + log1p); QC h5ad raw.X (canonical comes from raw h5ad)
+  guides: obsm['guide_counts'] dense float32 1,200,369 x 2,164 -> guides.h5ad sparse int32, streamed in row blocks
+count_unit: UMI
+assay_coverage: targeted_probe_panel        # 10x Flex; unmeasured genes are missing, not zero
+features:
+  feature_id: var.gene_ids (Ensembl, source)
+  symbol_source: var index
+cells:
+  cell_id: "pepseq_gse349414|<lane>_<sample>|<barcode>"   # from 'lane1_HEK_d4_rep1_<BC>-1'
+  sample_id: HEK_d<day>_rep<r>
+  lane_id: lane1..lane4
+  replicate_id: obs.replicate
+  timepoint: obs.timepoint (day 4/10/17), unit day
+  qc_pass: membership in author QC h5ad (5,000-75,000 UMI, <=5% mito)
+  src_author_analysis_set: qc_pass and low_quality_guide == False (749,110 cells in full data)
+  assignment_state: n_guides 0 -> none, 1 -> single, >1 -> multiple
+interventions:
+  one_row_per: pegRNA (2,164; uns['guide_var'] order == feature_reference row order)
+  intervention_type: prime_editing
+  target_granularity: designed_nucleotide
+  evidence_level: design_only
+  causal_design: experimental_edit
+  controls: SYN_CONTROL pegRNAs -> is_control, control_type position_matched_synonymous_edit
+  alias_rule: "obs '<class>_<chr>_<pos>_<ref>_<alt>_<gene>_gN' == guide_var '<...>-k' with N = k+1 (k=0: no suffix); class/gene may differ in obs (kept as src_obs_class/src_obs_gene)"
+variants:
+  one_row_per: designed allele (1,533)
+  genome_build: GRCh38
+  genome_build_confidence: verified          # all REF bases match GRCh38 (Ensembl REST)
+  cross_dataset_variant_key: "GRCh38:<chrom>:<pos>:<ref>:<alt>"
+  evidence_level: design_only
+cell_interventions:
+  source: obs.guide_call split on '|', UMIs from obs.guide_n_umis split on '|'
+  assignment_evidence: guide_detected
+  is_ambiguous: true for cells with >1 guide
+cell_genotypes: absent (no per-cell genomic edit measurement; GSE349416 measures pegRNA cassette integrity)
+controls:
+  - position_matched_synonymous_edit per synonymous allele (matched to PTC allele(s) at the same position)
+  - no_guide_detected per library (lane x sample)
+sidecars: [guide_alias_map.parquet, guide_cassette_fidelity.parquet, position_to_genes.parquet]
+anomalies:
+  - obs guide labels use sQTL/Other classes and different gene IDs for some alleles
+  - Cell Ranger calls differ from argmax guide UMI for ~2-6% of single-guide cells (threshold calling)

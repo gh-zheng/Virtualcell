@@ -1,0 +1,17 @@
+dataset_id: crispr_multiome_gse288996
+status: planned (converter after pilot acceptance)
+accessions: [GSE288996]
+publication: PMID 41218606
+source_files: raw/CAT_ATAC/GSM*_{RNA,GEX}_*_{matrix.mtx.gz,features.tsv.gz,barcodes.tsv.gz}; guideRNA txt; fragments (TACC)
+matrix:
+  source: MatrixMarket features x cells, combined Gene Expression + Peaks (cellranger-arc 2.0.1)
+  canonical: multiome/<sample>.h5mu, mod['rna'] + mod['atac'] split by features.tsv type, transposed once, int32 CSR
+  duplicate_check: ATAC_matrix upload MD5-identical to GEX matrix (iPSC verified) -> use one copy; verify all pairs by size/hash
+count_unit: {rna: UMI, atac: unknown (ARC peak counts)}
+genome_build: GRCh38 inferred from contig names (KI270713.1) -> genome_build_confidence inferred
+cells:
+  cell_id: "crispr_multiome_gse288996|<sample>|<barcode>"
+  treatment: DMSO / dasatinib (K562); cell_line K562 / iPSC
+interventions: library-level guide list only (52 K562 guides = 20 genes x 2 + 12 non-targeting)
+cell_interventions: NONE - no per-cell guide assignment in processed files (assignment_state unknown for all cells)
+use: unlabeled RNA+ATAC representation data until per-cell guide calls are recovered (SRA guide reads / authors)

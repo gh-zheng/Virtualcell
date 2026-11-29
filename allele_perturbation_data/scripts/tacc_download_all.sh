@@ -81,8 +81,11 @@ verify() {
   [ -f raw/PEPseq/GSE349414_PEPseq_HEK293T_PE7_singlecell_QC_filtered_normalized.h5ad ] && \
     echo "2459ec429f39631fc024121311db89a8  raw/PEPseq/GSE349414_PEPseq_HEK293T_PE7_singlecell_QC_filtered_normalized.h5ad" | md5sum -c -
   echo "== gzip stream test (all .gz under raw/)"
-  find raw -name '*.gz' -print0 | xargs -0 -n1 -P4 sh -c 'gzip -t "$0" 2>/dev/null || echo "BAD $0"'
-  echo "(no BAD lines = all gzip streams intact)"
+  local bad
+  bad=$(find raw -name '*.gz' -print0 | xargs -0 -n1 -P4 sh -c 'gzip -t "$0" 2>/dev/null || echo "BAD $0"')
+  [ -n "$bad" ] && echo "$bad"
+  echo "gzip BAD files: $(printf '%s' "$bad" | grep -c '^BAD' || true)"
+  echo "(known: GSM8443612_rep2_atac_fragments.tsv.gz is truncated in the GEO source itself)"
 }
 
 status() {

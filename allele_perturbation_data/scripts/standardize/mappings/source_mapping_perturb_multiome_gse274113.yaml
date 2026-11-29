@@ -1,0 +1,44 @@
+dataset_id: perturb_multiome_gse274113
+status: pilot_converter_implemented          # scripts/standardize/convert_perturb_multiome.py
+accessions: [GSE274113]
+publication: PMID 40179192
+source_files:
+  arc_counts: raw/PerturbMultiome/GSE274113_rep{1-10,12-14,16}_filtered_feature_bc_matrix.h5   # GEX + Peaks
+  guide_counts: raw/PerturbMultiome/GSE274113_filtered_feature_bc_matrix_{N}.h5                # GEX + 63 CRISPR guides
+  cell_metadata: raw/PerturbMultiome/GSE274113_annotated_metadata.csv.gz
+  peak_annotation: raw/PerturbMultiome/GSM*_<rep>_atac_peak_annotation.tsv.gz
+  fragments: TACC only; not used in v1
+matrix:
+  source: 10x HDF5, features x cells CSC
+  canonical: multiome/<rep>.h5mu with mod['rna'] (36,601 genes, identical across replicates) and mod['atac'] (native replicate peaks), int32 CSR
+  convenience: rna.h5ad = all replicates' RNA rows (same values as mod['rna'])
+  guides: guides.h5ad = guide features only, all guide-library barcodes (incl. those absent from ARC)
+count_unit: {rna: UMI, atac: unknown (Cell Ranger ARC peak counts; counting rule not restated in GEO), guides: UMI}
+genome_build: "GRCh38 (stated_by_source - GEO sample records + 10x genome field)"
+features:
+  rna: feature_id = Ensembl (source)
+  atac: feature_id = '<rep>:<chrom>:<start>-<end>'; feature_space_id per replicate; coordinates kept as in source (not re-based)
+  harmonized_atac: NOT in v1 (separate atac_reference_v1 view, ideally re-counted from fragments)
+cells:
+  cell_id: "perturb_multiome_gse274113|<rep>|<barcode>"
+  scope: all ARC barcodes (152,715); author-annotated subset flagged (137,604)
+  timepoint: from replicate (each replicate has exactly one Timepoint in author metadata)
+  cell_type: author new_CellType (annotated cells only)
+  qc_pass: true if in author metadata, else null (reason not provided)
+  assignment_state: single (annotated) / unknown (not annotated; not re-called in v1)
+interventions:
+  one_row_per: guide spacer (63)
+  intervention_type: unknown (CROP-seq guides; nuclease KO vs CRISPRi not stated in GEO records)  # needs confirmation from paper
+  target_granularity: gene
+  evidence_level: guide_detected
+  controls: NT_* -> non_targeting_guide; AAVS1_* -> safe_harbor_targeting_guide (author target label 'NT' for both)
+variants: empty by design
+cell_interventions: author 'perturbation' column; guide_umi from guide h5 for that spacer
+cell_genotypes: absent
+controls: per replicate x {non_targeting_guide, safe_harbor_targeting_guide}
+anomalies:
+  - rep2 fragments truncated at GEO source -> fragment re-counting for rep2 quarantined; ARC peak counts used
+  - metadata CSV has an empty line after every data line (removed only when the whole row incl. index is empty)
+  - replicates 11 and 15 absent (not inferred)
+  - 137,604 annotated cells vs 133,022 in the task brief
+  - NT_1/2/3 spacers identical to 3 GATA1 (GSE215253) control guides

@@ -92,6 +92,22 @@ feat = {}
 for f in ca.glob("GSM*features.tsv.gz"):
     d = pd.read_csv(f, sep="\t", header=None)
     feat[f.name] = d[2].value_counts().to_dict() if d.shape[1] > 2 else {"n": len(d)}
+# guide files: whitespace tokens alternate UMI-count / guide-name (library-level totals, not per cell)
+def guide_names(tokens):
+    names = [t for t in tokens if not t.isdigit()]
+    return names if names else tokens[1::2]
+k562 = {k: guide_names(v) for k, v in guides.items() if "K562" in k}
+k562_guides = sorted(set(sum(k562.values(), [])))
+k562_genes = sorted({g.rsplit("_", 1)[0] for g in k562_guides if not g.startswith("NTC")})
+res["CAT_ATAC_counts"] = dict(
+    cells_total=int(pt.rna_barcodes.sum()) if len(pt) else None,
+    cells_by_sample=dict(zip(pt.rna, pt.rna_barcodes)) if len(pt) else {},
+    k562_guides=len(k562_guides), k562_target_genes=len(k562_genes),
+    k562_NTC_guides=len([g for g in k562_guides if g.startswith("NTC")]),
+    k562_target_gene_list=k562_genes,
+    per_cell_guide_assignment_in_GEO_processed_files=False,
+    guide_file_content="library-level UMI totals per guide (count/name pairs), no cell barcodes",
+)
 res["CAT_ATAC"] = dict(
     accession="GSE288996", barcode_pairs=pairs, guide_files={k: v[:12] for k, v in guides.items()},
     guide_file_token_counts={k: len(v) for k, v in guides.items()},

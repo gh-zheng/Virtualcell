@@ -1,0 +1,24 @@
+dataset_id: [gata1_be_gse215253, hbf_be_gse215253, cd33_gse215253, mouse_transplant_gse215253]   # separate experimental tasks
+status: planned (converter after pilot acceptance)
+accessions: [GSE215253]
+publication: Martin-Rufino et al. 2023 Cell, PMID 37137305
+source_files: raw/Jorge_GATA1/GSE215253_*_filtered_feature_bc_matrix.h5 (28 GATA1, 8 HbF, 2 CD33, 1 mouse transplant)
+matrix:
+  source: 10x HDF5 v3, features x cells CSC
+  canonical: rna.h5ad (Gene Expression only, 36,601 genes) int32 CSR; guides.h5ad (CRISPR Guide Capture, 524 GATA1 / 134 HbF); adt.h5ad for Antibody Capture (CD33, mouse transplant)
+count_unit: UMI
+genome_build: "GRCh38 (stated_by_source - 10x genome field)"
+cells:
+  cell_id: "<dataset_id>|rep<k>|<barcode>"     # barcodes repeat across replicate files
+interventions:
+  one_row_per: guide spacer
+  intervention_type: base_editing
+  target_granularity: locus until guide->edit map is retrieved from the paper supplement and validated; then designed_nucleotide
+  evidence_level: guide_detected (cells) / design_only (after supplement)
+  controls: 10 spacers outside the GATA1 window (3 equal NT_1/2/3 of GSE274113); identity to be confirmed from supplement
+cell_interventions:
+  method: heuristic (top guide >= 5 UMI and >= 80% of guide UMIs) stored with thresholds in dataset.yaml; ambiguous / below-threshold cells retained with is_ambiguous or no row
+cell_genotypes: absent
+open_items:
+  - retrieve guide -> intended edit table (supplement); verify strand, base-editor window, bystanders, build
+  - decide CD33 / mouse transplant inclusion (no guides; antibody capture only)
