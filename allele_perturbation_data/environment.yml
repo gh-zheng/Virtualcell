@@ -18,3 +18,4 @@ dependencies:
   - aiohttp=3.12
   - requests
   - openpyxl=3.1
+  - pyreadr=0.5        # reads the GSE288996 authors' per-cell guide calls (.rds)

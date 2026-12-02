@@ -10,16 +10,20 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+import yaml
 
 root = Path(sys.argv[1]); outs = [Path(p) for p in sys.argv[2:]]
 R = root / "reports/standardization_v1"; R.mkdir(parents=True, exist_ok=True)
 NA = "NA"
 
-val = {}
+val, env = {}, {}
 for o in outs:
     for v in o.glob("*/validation.json"):
         d = json.loads(v.read_text())
         val[d["dataset_id"]] = d          # later roots override earlier ones
+        y = v.parent / "dataset.yaml"
+        if y.exists():
+            env[d["dataset_id"]] = (yaml.safe_load(y.read_text()) or {}).get("environment", {}) or {}
 
 # source-level facts (verified in audits/ and GEO; full source populations, not test subsets)
 SRC = [
@@ -95,17 +99,22 @@ SRC = [
     dict(dataset_id="crispr_multiome_gse288996", accession="GSE288996", modalities="RNA + ATAC (same barcodes)", paired_same_cell="yes",
          source_cells=61906, author_subset=NA, rna_features=36601, atac_features="181,710-275,985 per sample (native)",
          count_unit="UMI / ARC peak counts", genome_build="GRCh38", build_confidence="inferred (contigs)",
-         intervention_type="unknown (guide library only)", target_granularity="gene", cell_level_evidence="none per cell",
+         intervention_type="unknown (not stated in processed files)", target_granularity="gene",
+         cell_level_evidence="guide_detected (author calls, K562 only; iPSC none)",
          designed_alleles=0, designed_variant_components=0, compound_events=0, measured_alleles=0, protein_variants=0,
-         gene_targets="20 K562 genes; 3 iPSC genes", controls="non-targeting guides (library); DMSO vehicle",
-         source_issues="no per-cell guide assignment; ATAC/GEX matrix uploads duplicated"),
-    dict(dataset_id="gotcha_patients_gse203251", accession="GSE203251", modalities="ATAC (fragments only) + ADT subset",
-         paired_same_cell="ADT for 37,703 ASAP cells", source_cells=150427, author_subset="all rows author-filtered", rna_features=NA,
-         atac_features="fragments only (no matrix)", count_unit="ADT UMI", genome_build=NA, build_confidence="unknown",
+         gene_targets="20 K562 genes; 3 iPSC genes", controls="non-targeting guides (K562 author calls); DMSO vehicle",
+         source_issues="per-cell calls only in the authors' GitHub release (14 called barcodes absent from GEO matrices); "
+                       "no per-cell guide UMIs; ATAC/GEX matrix uploads duplicated"),
+    dict(dataset_id="gotcha_patients_gse203251", accession="GSE203251",
+         modalities="ATAC (fragments; Pt-02 DOGMA peak matrix) + RNA (Pt-02 DOGMA) + ADT subset",
+         paired_same_cell="RNA+ATAC for 18,179 Pt-02 DOGMA cells; ADT for 37,703 ASAP cells", source_cells=150427,
+         author_subset="150,427 author-metadata rows; +2,722 DOGMA barcodes outside metadata (qc_pass False)", rna_features=36601,
+         atac_features="Pt-02 DOGMA 133,109 native peaks; other libraries fragments only", count_unit="UMI / ARC peak counts / ADT UMI", genome_build=NA, build_confidence="unknown",
          intervention_type="none (observational)", target_granularity="observed_genotype", cell_level_evidence="observational_genotype",
          designed_alleles=0, designed_variant_components=0, compound_events=0, measured_alleles="1 locus (JAK2 V617F, observed)",
          protein_variants=0, gene_targets="JAK2", controls="WT cells within patient (observational)",
-         source_issues="68% JAK2 not detected; Pt-10 CITE file covers 198/9,496 cells"),
+         source_issues="68% JAK2 not detected (all 15,457 DOGMA cells not_detected, so no genotype->RNA link); "
+                       "Pt-10 CITE file covers 198/9,496 cells"),
     dict(dataset_id="gotcha_celllines_gse203251", accession="GSE203251", modalities="ATAC (fragments only)", paired_same_cell="no",
          source_cells=16797, author_subset=NA, rna_features=NA, atac_features="fragments only (no matrix)", count_unit=NA,
          genome_build=NA, build_confidence="unknown", intervention_type="none (observational)", target_granularity="observed_genotype",
@@ -115,12 +124,30 @@ SRC = [
 ]
 inv = pd.DataFrame(SRC)
 inv["converter"] = "implemented"
+# observed (not edited) genotype loci are kept apart from measured edited alleles
+inv["observed_genotype_loci"] = inv.measured_alleles.where(inv.measured_alleles.astype(str).str.contains("observed"), 0)
+inv["measured_alleles"] = inv.measured_alleles.where(~inv.measured_alleles.astype(str).str.contains("observed"), 0)
+
+
+def n_rna_features(v):
+    f = v.get("features") if isinstance(v.get("features"), dict) else {}
+    for x in (f.get("genes"), f.get("n"), v.get("genes")):
+        if isinstance(x, int):
+            return x
+    m = v.get("matrix", {})
+    for k in ("rna_written", "written", "rna_h5ad_written"):
+        w = m.get(k)
+        if isinstance(w, dict) and isinstance(w.get("rna"), dict):
+            w = w["rna"]
+        if isinstance(w, dict) and "shape" in w:
+            return w["shape"][1]
+    return None
 
 
 def vinfo(ds):
     v = val.get(ds)
     if not v:
-        return pd.Series({"local_test_status": "not run", "local_test_mode": NA, "local_test_cells": NA})
+        return pd.Series({"run_status": "not run", "run_mode": NA, "run_cells": NA, "run_host": NA, "run_commit": NA, "run_utc": NA})
     m = v.get("matrix", {})
     cells = v.get("cells")
     for k in ("written", "rna_written", "rna_source", "rna_h5ad_written"):
@@ -128,15 +155,19 @@ def vinfo(ds):
             cells = m[k]["shape"][0]
     if cells is None and "pairing" in v:
         cells = v["pairing"].get("paired_same_cell_rna_atac")
-    return pd.Series({"local_test_status": v["status"], "local_test_mode": "subset" if v.get("subset_mode") else "full",
-                      "local_test_cells": cells if cells is not None else NA})
+    e = env.get(ds, {})
+    sm = v.get("subset_mode")
+    return pd.Series({"run_status": v["status"], "run_mode": NA if sm is None else ("subset" if sm else "full"),
+                      "run_cells": cells if cells is not None else NA, "run_host": e.get("host", NA),
+                      "run_commit": (e.get("code_commit") or NA)[:12], "run_utc": e.get("run_utc", NA)})
 
 
 inv = pd.concat([inv, inv.dataset_id.apply(vinfo)], axis=1)
-inv["tacc_full_run"] = "pending (code not yet pushed; requires your approval + interactive login)"
-for ds in ("cd33_gse215253", "hbf_be_gse215253"):
-    v = val.get(ds)
-    if v and v.get("cells") and not v.get("subset_mode"):
+for ds, v in val.items():
+    nf = n_rna_features(v)
+    if nf is not None and (inv.dataset_id == ds).any() and inv.loc[inv.dataset_id == ds, "rna_features"].iloc[0] != NA:
+        inv.loc[inv.dataset_id == ds, "rna_features"] = nf
+    if not v.get("subset_mode") and isinstance(v.get("cells"), int):
         inv.loc[inv.dataset_id == ds, "source_cells"] = v["cells"]
 inv.to_csv(R / "DATASET_INVENTORY.csv", index=False)
 
@@ -152,7 +183,7 @@ L(dataset_id="hbf_be_gse215253", label_type="designed base-edit outcome (author 
 L(dataset_id="gata1_be_gse215253", label_type="base-editing guide (spacer) at GATA1", evidence_level="guide_detected",
   n_labels="514 locus guides", cell_link="guide_detected (heuristic)", per_cell_genotype="no", ref_alt="no (intended edits need paper supplement)",
   controls="10 non-targeting", notes="intended edits not on GEO")
-L(dataset_id="superbseq_*", label_type="Cas9 edit site detected (T7 tag)", evidence_level="site_detected",
+L(dataset_id="superbseq_*", label_type="Cas9 edit site detected (T7 tag)", evidence_level="site_detected when on-target T7 UMI > 0, else unknown",
   n_labels="sites: remod10k 63, remod500 40, benchReps 941 (UMI table columns)", cell_link="guide_inferred (remod) / experimental_group (benchReps)",
   per_cell_genotype="site presence only", ref_alt="no (repaired sequence not resolved)", controls="no-guide / parental samples", notes="labels not independent of T7 detection")
 L(dataset_id="ursu2022_kras", label_type="ORF protein variant", evidence_level="construct_variant", n_labels="97 variant labels (83 non-synonymous incl. multi-substitution constructs, 14 synonymous) + WT",
@@ -167,8 +198,9 @@ L(dataset_id="gotcha_celllines_gse203251", label_type="observed genotype (5 loci
   controls="known cell-line genotypes", notes="89.2% strict agreement with truth among called cells")
 L(dataset_id="perturb_multiome_gse274113", label_type="gene-targeting guide (TF)", evidence_level="guide_detected", n_labels="63 guides, 19 TFs",
   cell_link="author assignment", per_cell_genotype="no", ref_alt="no", controls="NT_1-3; AAVS1_1-3 separate", notes="technology unverified")
-L(dataset_id="crispr_multiome_gse288996", label_type="gene-targeting guide library", evidence_level="unknown", n_labels="60 library guides",
-  cell_link="none per cell", per_cell_genotype="no", ref_alt="no", controls="NTC library guides; DMSO", notes="unlabeled for cell-level use")
+L(dataset_id="crispr_multiome_gse288996", label_type="gene-targeting guide (author per-cell calls)", evidence_level="guide_detected",
+  n_labels="60 library guides; 37 called in K562", cell_link="author guide caller (per-guide UMI thresholds), K562 only",
+  per_cell_genotype="no", ref_alt="no", controls="NTC guides (K562); DMSO vehicle", notes="iPSC cells have no per-cell calls")
 pd.DataFrame(lab).to_csv(R / "ALLELE_LABEL_AUDIT.csv", index=False)
 
 # discovery CSV: existing datasets only (deduplication anchors); discovery itself was not performed
@@ -178,6 +210,7 @@ disc = pd.DataFrame([dict(study=r.dataset_id, primary_accession=r.accession.spli
                           scRNA="yes" if r.rna_features != NA else "no", scATAC="yes" if r.atac_features != NA else "no",
                           paired_same_cell=r.paired_same_cell, total_cells=r.source_cells,
                           number_designed_variants=r.designed_variant_components, number_measured_alleles=r.measured_alleles,
+                          number_observed_genotype_loci=r.observed_genotype_loci,
                           genes_targeted=r.gene_targets, controls=r.controls, genome_build=r.genome_build,
                           already_present="yes", duplicate_of=NA, verification_status="verified from downloaded files",
                           download_status="downloaded (local + TACC)", notes="existing collection; NOT a new discovery")

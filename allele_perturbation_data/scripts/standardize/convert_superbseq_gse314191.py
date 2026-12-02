@@ -55,6 +55,12 @@ BENCH_SAMPLE_GUIDE = {"vegfa2": "VEGFA_site2", "hek4": "HEK293_site4", "emx1": "
 BENCH_PARENTAL = {"293t", "k562", "u2os"}
 
 
+
+def site_level(on_target_t7_umi):
+    """site_detected only when this cell has >=1 T7 UMI at an on-target site of its assigned guide; otherwise the
+    assignment rests on the author label / sample group alone -> 'unknown' (not upgraded to site evidence)."""
+    return "site_detected" if on_target_t7_umi else "unknown"
+
 def fpath(root, e, name):
     return root / X / f"{e['gsm']}_{name}.txt.gz"
 
@@ -195,7 +201,7 @@ def convert_one(key, root: Path, out_root: Path):
                     sites = [s for s in site_on.get(g, []) if s in u.columns]
                     tumi = int(u.iloc[i][sites].sum()) if sites else None
                     rows.append(dict(cell_id=cid[i], intervention_id=gid[g], assignment_method="author inferred_guides (cellSummary)",
-                                     assignment_evidence="guide_inferred", evidence_level="site_detected", assignment_confidence=np.nan,
+                                     assignment_evidence="guide_inferred", evidence_level=site_level(tumi), assignment_confidence=np.nan,
                                      guide_umi=None, is_primary=len(parts) == 1, is_ambiguous=len(parts) > 1, raw_label=l,
                                      source_file=rel(e["summary"]), src_on_target_t7_umi=tumi))
     else:
@@ -206,10 +212,11 @@ def convert_one(key, root: Path, out_root: Path):
             g = BENCH_SAMPLE_GUIDE.get(s_)
             if g:
                 sites = [x for x in site_on.get(g, []) if x in u.columns]
+                tumi = int(u.iloc[i][sites].sum()) if sites else None
                 rows.append(dict(cell_id=cid[i], intervention_id=gid[g], assignment_method="sample name -> guide (inferred mapping)",
-                                 assignment_evidence="experimental_group", evidence_level="site_detected", assignment_confidence=np.nan,
+                                 assignment_evidence="experimental_group", evidence_level=site_level(tumi), assignment_confidence=np.nan,
                                  guide_umi=None, is_primary=True, is_ambiguous=False, raw_label=s_, source_file=rel(e["summary"]),
-                                 src_on_target_t7_umi=int(u.iloc[i][sites].sum()) if sites else None))
+                                 src_on_target_t7_umi=tumi))
     ci = pd.DataFrame(rows)
     if len(ci):
         ci["guide_umi"] = ci.guide_umi.astype("Int64"); ci["src_on_target_t7_umi"] = ci.src_on_target_t7_umi.astype("Int64")
@@ -239,7 +246,8 @@ def convert_one(key, root: Path, out_root: Path):
                        "source_order": np.arange(len(cols), dtype=np.int64)})
     if key in ("remod10k", "remod500"):
         ctrl = [dict(control_group_id=f"{ds}:ctrl:no_guide:{s_}", dataset_id=ds, control_type="no_guide_detected",
-                     control_intervention_ids=None, context_keys=f"sample_id={s_}", eligible_intervention_scope="guides in the same sample",
+                     control_intervention_ids=None, context_keys=f"sample_id={s_}; src_inferred_guides=no-guide",
+                     eligible_intervention_scope="guides in the same sample",
                      matching_variables="sample_id", n_cells=int(((cells.src_inferred_guides == "no-guide") & (cells.sample_id == s_)).sum()),
                      compatibility_notes="'no-guide' = no T7 edit detected (labels appear derived from T7 detection), so may include edited cells below detection",
                      confounders="T7 detection sensitivity") for s_ in sorted(set(sample)) if s_ != "no_ki"]
@@ -275,7 +283,8 @@ def convert_one(key, root: Path, out_root: Path):
         "matrix": {"rna_source": s_r.summary(), "edit_sites_source": s_t.summary()},
         "cells": int(len(cells)), "genes": int(len(cols)), "duplicate_gene_columns_suffixed": n_dup, "edit_sites": int(U.shape[1]),
         "labels": {"assignment_state": pd.Series(st).value_counts().to_dict(), "interventions": int(len(inter)),
-                   "cell_intervention_rows": int(len(ci)), "measured_alleles": 0, "evidence": "site_detected only"},
+                   "assignment_evidence_levels": ci.evidence_level.value_counts().to_dict() if len(ci) else {},
+                   "cell_intervention_rows": int(len(ci)), "measured_alleles": 0, "evidence": "per row: site_detected if the cell has on-target T7 UMI for its guide, else unknown"},
         "other_t7_tables": extra_info, "quarantined_source_files": quarantined,
         "tables": tables, "runtime_s": T.s(), "peak_rss_gb": C.peak_rss_gb()}
     prov = C.provenance_lookup(root)

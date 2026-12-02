@@ -21,9 +21,14 @@ submit() {
 
 TID=$(submit -A "$ALLOC" -p skx-dev -t 00:20:00 -J std_tests "$J" tests)
 echo "tests job $TID"
+JIDS=()
 for d in "${DATASETS[@]}"; do
   case "$d" in pepseq) T=04:00:00 ;; superbseq) T=03:00:00 ;; *) T=02:00:00 ;; esac
   JID=$(submit -A "$ALLOC" -t "$T" -J "std_$d" --dependency=afterok:"$TID" "$J" "$d")
+  JIDS+=("$JID")
   echo "$d job $JID (after $TID, limit $T)"
 done
+# link check + summary tables once every conversion succeeded (reports go to $SCRATCH/std_v1_reports)
+LID=$(submit -A "$ALLOC" --dependency=afterok:$(IFS=:; echo "${JIDS[*]}") scripts/standardize/tacc/links.sbatch)
+echo "links job $LID (after all dataset jobs)"
 echo "monitor: squeue -u \$USER ; logs: metadata/slurm/std_v1_std_<dataset>_<jobid>.log"

@@ -330,7 +330,8 @@ def convert_one(key, root: Path, out_root: Path, max_files):
     dataset = {
         "dataset_id": ds, "schema_version": C.SCHEMA_VERSION, "source_accessions": ["GSE215253"],
         "publication_reference": "Martin-Rufino et al. 2023 Cell, PMID 37137305",
-        "source_files": [C.source_record(root, r, prov) for r in rels] + ([C.source_record(root, REF_FILE, prov)] if ref else []),
+        "source_files": [C.source_record(root, r, prov) for r in rels] + ([C.source_record(root, REF_FILE, prov)] if ref else [])
+                        + ([C.source_record(root, HBF_REF, prov)] if ds.startswith("hbf") and (root / HBF_REF).exists() else []),
         "modalities": {"rna": {"file": "rna.h5ad", "count_unit": "UMI", "assay_coverage": "whole_transcriptome"},
                        **({"guides": {"file": "guides.h5ad", "count_unit": "UMI"}} if g_blocks else {}),
                        **({"protein": {"file": "protein.h5ad", "count_unit": "UMI", "assay_coverage": "antibody_panel"}} if a_blocks else {})},

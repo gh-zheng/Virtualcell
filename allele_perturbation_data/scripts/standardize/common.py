@@ -334,6 +334,8 @@ def source_record(root: Path, rel: str, prov: dict) -> dict:
     if rel in prov:
         rec.update(url=prov[rel]["url"], sha256_recorded=prov[rel]["sha256"],
                    size_matches_provenance=rec["bytes"] == prov[rel]["bytes"])
+    elif p.exists() and rec["bytes"] < (2 << 30):
+        rec["sha256_computed"] = file_sha256(p)        # file not in the download provenance tables: hash it here
     return rec
 
 

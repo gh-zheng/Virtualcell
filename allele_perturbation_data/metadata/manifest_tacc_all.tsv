@@ -266,3 +266,7 @@ GoT_ChA_fragments	https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM7887nnn/GSM7887624
 GoT_ChA_fragments	https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM7887nnn/GSM7887625/suppl/GSM7887625_Pt-19.asap.fragments.tsv.gz	raw/GoT_ChA/GSM7887625_Pt-19.asap.fragments.tsv.gz	459360499
 GoT_ChA_fragments	https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM7887nnn/GSM7887626/suppl/GSM7887626_Pt-02_DOGMA_ATAC_fragments.tsv.gz	raw/GoT_ChA/GSM7887626_Pt-02_DOGMA_ATAC_fragments.tsv.gz	3141964483
 PEPseq_QC_h5ad_optional	https://ftp.ncbi.nlm.nih.gov/geo/series/GSE349nnn/GSE349414/suppl/GSE349414_PEPseq_HEK293T_PE7_singlecell_QC_filtered_normalized.h5ad	raw/PEPseq/GSE349414_PEPseq_HEK293T_PE7_singlecell_QC_filtered_normalized.h5ad	13265113764
+GoT_ChA	https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM7887nnn/GSM7887626/suppl/GSM7887626_Pt-02_DOGMA_features.tsv.gz	raw/GoT_ChA/GSM7887626_Pt-02_DOGMA_features.tsv.gz	3288308
+GoT_ChA	https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM7887nnn/GSM7887626/suppl/GSM7887626_Pt-02_barcodes.tsv.gz	raw/GoT_ChA/GSM7887626_Pt-02_barcodes.tsv.gz	87024
+GoT_ChA	https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM7887nnn/GSM7887626/suppl/GSM7887626_Pt-02_DOGMA_matrix.mtx.gz	raw/GoT_ChA/GSM7887626_Pt-02_DOGMA_matrix.mtx.gz	567987807
+CAT_ATAC	https://github.com/user-attachments/files/24301189/guide_caller_calls.zip	raw/CAT_ATAC/author_guide_calls/guide_caller_calls.zip	243293

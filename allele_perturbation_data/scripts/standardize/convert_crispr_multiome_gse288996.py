@@ -38,6 +38,43 @@ ATAC_BARCODES = {"iPSC": "GSM8780553_iPSC_ATAC_barcodes.tsv.gz", "K562_DMSO_1": 
                  "K562_DMSO_2": "GSM8780559_K562_DMSO_ATAC_2_barcodes.tsv.gz",
                  "K562_Dasatinib_1": "GSM8780556_K562_Dasatinib_ATAC_1_barcodes.tsv.gz",
                  "K562_Dasatinib_2": "GSM8780557_K562_Dasatinib_ATAC_2_barcodes.tsv.gz"}
+# Author per-cell guide calls (K562 only), released by the authors in ucsf-lgr/catatac_public issue #1
+# (https://github.com/user-attachments/files/24301189/guide_caller_calls.zip): per sample a boolean cells x guides
+# data.frame (<S>_calls.rds; rownames = ARC barcodes, columns 'GENE-n') and per-guide UMI thresholds (<S>_thresholds.csv)
+CALLS_ZIP = f"{RAW}/author_guide_calls/guide_caller_calls.zip"
+CALLS_SAMPLE = {"DMSO1": "K562_DMSO_1", "DMSO2": "K562_DMSO_2", "DASA1": "K562_Dasatinib_1", "DASA2": "K562_Dasatinib_2"}
+CALLS_METHOD = "author guide caller: per-guide UMI threshold per sample (guide_caller_calls.zip, ucsf-lgr/catatac_public issue #1)"
+
+
+def read_author_calls(path: Path):
+    """-> (long table of called guides, per-cell table, thresholds) from the authors' zip. Requires pyreadr."""
+    import tempfile
+    import zipfile
+    import pyreadr
+    long_rows, cell_rows, thr = [], [], []
+    with zipfile.ZipFile(path) as z, tempfile.TemporaryDirectory() as td:
+        for short, sample in CALLS_SAMPLE.items():
+            member = f"guide_caller_calls/{short}/{short}_calls.rds"
+            z.extract(member, td)
+            df = next(iter(pyreadr.read_r(str(Path(td) / member)).values()))
+            if not all(df[c].dtype == bool for c in df.columns):
+                raise ValueError(f"{member}: expected boolean guide-call columns")
+            M = df.to_numpy()
+            gid = [c.replace("-", "_") for c in df.columns]
+            n = M.sum(1)
+            cell_rows.append(pd.DataFrame({"sample_id": sample, "barcode": df.index.astype(str), "n_called": n.astype(np.int64)}))
+            r, c = np.nonzero(M)
+            long_rows.append(pd.DataFrame({"sample_id": sample, "barcode": df.index.astype(str).values[r],
+                                           "guide_id": np.asarray(gid)[c], "raw_label": df.columns.values[c],
+                                           "n_called": n[r].astype(np.int64), "source_member": member}))
+            t = pd.read_csv(z.open(f"guide_caller_calls/{short}/{short}_thresholds.csv"), sep="\t")
+            t["sample_id"] = sample
+            t["guide_id"] = t.guide_name.str.replace(".", "_", regex=False)
+            t["threshold_umi"] = pd.to_numeric(t.threshold.astype(str).replace({"Inf": "inf"}), errors="coerce")
+            t["threshold_is_inf"] = np.isinf(t.threshold_umi)
+            t.loc[t.threshold_is_inf, "threshold_umi"] = np.nan
+            thr.append(t[["sample_id", "guide_id", "guide_name", "threshold_umi", "threshold_is_inf"]])
+    return pd.concat(long_rows, ignore_index=True), pd.concat(cell_rows, ignore_index=True), pd.concat(thr, ignore_index=True)
 
 
 def parse_guides(path: Path) -> pd.DataFrame:
@@ -142,9 +179,51 @@ def convert(root: Path, out_root: Path, samples_sel):
         "publication_reference": "PMID 41218606", "src_library_samples": lib.samples})
     names = lib.guide_id.tolist()
     gene_of = dict(zip(lib.guide_id, np.where(is_ctrl, None, tgt)))
-    ci = pd.DataFrame({c: pd.Series(dtype="object") for c in C.SCHEMA["tables"]["cell_interventions"]["columns"]})
+    ci_cols = C.SCHEMA["tables"]["cell_interventions"]["columns"]
+    ci = pd.DataFrame({c: pd.Series(dtype="object") for c in ci_cols})
+    calls_report = {"source": "absent", "cells_in_author_calls": 0}
+    thr = None
+    cells["src_in_author_guide_calls"] = False
+    if (root / CALLS_ZIP).exists() and set(CALLS_SAMPLE.values()) & set(keys):
+        files.append(CALLS_ZIP)
+        calls, call_cells, thr = read_author_calls(root / CALLS_ZIP)
+        calls = calls[calls.sample_id.isin(keys)]; call_cells = call_cells[call_cells.sample_id.isin(keys)]
+        thr = thr[thr.sample_id.isin(keys)].reset_index(drop=True)
+        call_cells["cell_id"] = C.make_cell_ids(DS, call_cells.sample_id.values, call_cells.barcode.values)
+        calls["cell_id"] = C.make_cell_ids(DS, calls.sample_id.values, calls.barcode.values)
+        absent = call_cells[~call_cells.cell_id.isin(cells.cell_id)]
+        miss_guides = sorted(set(calls.guide_id) - set(lib.guide_id))
+        if miss_guides or len(absent) > 0.01 * len(call_cells):
+            raise ValueError(f"author calls do not join: {len(absent)} barcodes not in matrices; guides not in library: {miss_guides}")
+        # a few called barcodes are absent from the GEO filtered matrices: excluded (no counts exist), reported
+        call_cells = call_cells[call_cells.cell_id.isin(cells.cell_id)]
+        calls = calls[calls.cell_id.isin(cells.cell_id)]
+        st = call_cells.set_index("cell_id").n_called
+        state = np.select([st == 0, st == 1], ["none", "single"], "multiple")
+        idx = cells.cell_id.map(pd.Series(np.arange(len(st)), index=st.index))
+        inside = idx.notna().values
+        cells.loc[inside, "assignment_state"] = state[idx[inside].astype(int)]
+        cells.loc[inside, "n_interventions"] = st.values[idx[inside].astype(int)]
+        cells.loc[inside, "src_in_author_guide_calls"] = True
+        ci = pd.DataFrame({
+            "cell_id": calls.cell_id.values, "intervention_id": DS + ":guide:" + calls.guide_id.values,
+            "assignment_method": CALLS_METHOD, "assignment_evidence": "guide_detected", "evidence_level": "guide_detected",
+            "assignment_confidence": np.nan, "guide_umi": pd.array([pd.NA] * len(calls), dtype="Int64"),
+            "is_primary": (calls.n_called == 1).values, "is_ambiguous": (calls.n_called > 1).values,
+            "raw_label": calls.raw_label.values, "source_file": CALLS_ZIP + ":" + calls.source_member.values})
+        calls_report = {"source": CALLS_ZIP, "samples": sorted(set(call_cells.sample_id)),
+                        "cells_in_author_calls": int(len(call_cells) + len(absent)),
+                        "author_call_barcodes_not_in_geo_matrices": {
+                            "n": int(len(absent)), "by_sample": absent.sample_id.value_counts().to_dict(),
+                            "barcodes": absent.barcode.tolist(), "handling": "excluded: no count data exists for them"},
+                        "cells_with_calls_joined": int(len(call_cells)),
+                        "cells_in_matrices_not_in_calls": int((~cells.src_in_author_guide_calls & cells.sample_id.isin(set(call_cells.sample_id))).sum()),
+                        "assignment_rows": int(len(ci)), "guides_called": int(calls.guide_id.nunique()),
+                        "threshold_inf_guides": int(thr.threshold_is_inf.sum()),
+                        "note": "iPSC has no author calls; its cells stay assignment_state=unknown"}
     for c, t in (("assignment_confidence", "float64"), ("guide_umi", "Int64"), ("is_primary", "bool"), ("is_ambiguous", "bool")):
         ci[c] = ci[c].astype(t)
+    ci = ci[list(ci_cols)]
     variants = pd.DataFrame({c: pd.Series(dtype="object") for c in C.SCHEMA["tables"]["variants"]["columns"]})
     variants["pos_1based"] = variants["pos_1based"].astype("int64")
     feats_rna = pd.DataFrame({"feature_id": gene_ref.id.values, "source_feature_id": gene_ref.id.values,
@@ -157,8 +236,18 @@ def convert(root: Path, out_root: Path, samples_sel):
                                   control_intervention_ids=None, context_keys="cell_line=K562; treatment=DMSO",
                                   eligible_intervention_scope="drug condition comparison (dasatinib vs DMSO), not guide effects",
                                   matching_variables="replicate_id", n_cells=int((cells.treatment == "DMSO").sum()),
-                                  compatibility_notes="guide identity per cell unavailable; only treatment-level contrast possible",
-                                  confounders="guide composition unknown per cell")])
+                                  compatibility_notes="treatment-level contrast; per-cell guides (K562) are in cell_interventions",
+                                  confounders="guide composition differs between cells")])
+    if len(ci):
+        ntc = sorted(set(ci.intervention_id[ci.intervention_id.isin(inter.intervention_id[inter.is_control])]))
+        ntc_cells = ci[ci.is_primary & ci.intervention_id.isin(ntc)].cell_id
+        controls = pd.concat([controls, pd.DataFrame([dict(
+            control_group_id=f"{DS}:ctrl:non_targeting:K562", dataset_id=DS, control_type="non_targeting_guide",
+            control_intervention_ids=";".join(ntc), context_keys="cell_line=K562; sample_id; treatment",
+            eligible_intervention_scope="K562 targeting guides in the same sample and treatment",
+            matching_variables="sample_id, treatment", n_cells=int(ntc_cells.nunique()),
+            compatibility_notes="cells whose only author call is an NTC guide (is_primary rows)",
+            confounders="guide-capture sensitivity; multiplets excluded")])], ignore_index=True)
     gl_out = gl.assign(intervention_id=DS + ":guide:" + gl.guide_id)
     tables = {
         "cells.parquet": C.write_parquet(cells, out / "cells.parquet", "cells"),
@@ -170,7 +259,12 @@ def convert(root: Path, out_root: Path, samples_sel):
         "controls.parquet": C.write_parquet(controls, out / "controls.parquet", "controls"),
         "guide_library_totals.parquet": C.write_parquet(gl_out, out / "guide_library_totals.parquet"),
     }
+    if thr is not None:
+        tables["guide_call_thresholds.parquet"] = C.write_parquet(thr.assign(intervention_id=DS + ":guide:" + thr.guide_id),
+                                                                  out / "guide_call_thresholds.parquet")
     errs = []
+    if len(ci) and set(ci.intervention_id) - set(inter.intervention_id):
+        errs.append("cell_interventions reference unknown interventions")
     for k, s in stats.items():
         for mod in ("rna", "atac"):
             errs += [f"{k}/{mod}: {e}" for e in C.compare_stats(s["source"][mod], s["written"][mod])]
@@ -179,7 +273,8 @@ def convert(root: Path, out_root: Path, samples_sel):
         "status": "validated" if not errs else "failed", "errors": errs, "matrix": stats,
         "pairing": {"paired_same_cell_rna_atac": int(len(cells)), "rna_only": 0, "atac_only": 0,
                     "basis": "single combined cellranger-arc matrix per sample; RNA and ATAC barcode files identical"},
-        "labels": {"assignment_state": cells.assignment_state.value_counts().to_dict(), "per_cell_assignments": 0,
+        "labels": {"assignment_state": cells.assignment_state.value_counts().to_dict(), "per_cell_assignments": int(len(ci)),
+                   "author_calls": calls_report,
                    "library_guides": len(names), "library_target_genes": len({g for g in gene_of.values() if g}),
                    "guides_per_sample": gl.groupby("sample_id").size().to_dict()},
         "features": {"genes": int(len(feats_rna)), "peaks_per_sample": feats_atac.groupby("src_sample").size().to_dict(),
@@ -195,8 +290,11 @@ def convert(root: Path, out_root: Path, samples_sel):
                        "atac": {"count_unit": "unknown", "feature_space": "native per-sample peaks"}},
         "genome_build": "GRCh38", "genome_build_confidence": "inferred",
         "genome_build_evidence": "GRCh38-specific contig names (e.g. KI270713.1) in features.tsv; build not written in files",
-        "perturbation_semantics": "NO per-cell assignment in processed files; usable as unlabeled paired RNA+ATAC; "
-                                  "per-cell guide calls would require raw guide-capture reads (SRA) - not attempted",
+        "perturbation_semantics": "GEO processed files hold library-level guide totals only. Per-cell K562 guide calls come from the "
+                                  "authors' release (guide_caller_calls.zip; boolean calls + per-guide UMI thresholds per sample), "
+                                  "joined by sample + ARC barcode; per-cell guide UMIs are not in that release (guide_umi null). "
+                                  "iPSC has no per-cell calls (assignment_state unknown). Intervention technology (CRISPRi/a vs "
+                                  "nuclease) not stated in the processed files: intervention_type left 'unknown'.",
         "cell_genotypes": "absent", "variants": "empty by design",
         "duplicate_uploads": "'ATAC_matrix' files are byte-identical to the RNA/GEX matrix files (iPSC MD5 verified); only RNA/GEX copies are read",
         "transformations": ["features x cells MatrixMarket transposed once to CSR; GEX and Peaks split by features.tsv type",

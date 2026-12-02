@@ -68,6 +68,7 @@ def convert(root: Path, out_root: Path, reps_sel):
     src_stats, wr_stats, cells_parts, ci_parts, guide_blocks, guide_obs, featatac_parts = {}, {}, [], [], [], [], []
     rna_writer, gene_ref, guide_names_ref = None, None, None
     rna_stats_all = C.MatrixStats()
+    guide_stats_src = C.MatrixStats()       # guide-library source stream (guide features only), all barcodes
     rna_obs_all = []
     files_used = [meta_rel]
     try:
@@ -137,7 +138,7 @@ def convert(root: Path, out_root: Path, reps_sel):
             if guide_names_ref is None:
                 guide_names_ref = gnames
             assert (gnames == guide_names_ref).all(), f"{rep}: guide feature list differs"
-            guide_blocks.append(C.to_count_block(G[:, is_crispr]))
+            guide_blocks.append(C.to_count_block(G[:, is_crispr], guide_stats_src))
             gcell = C.make_cell_ids(DS, [rep] * len(gbcs), gbcs)
             guide_obs.append(pd.DataFrame({"sample_id": rep, "source_cell_id": gbcs, "in_arc": np.isin(gcell, cell_ids)},
                                           index=pd.Index(gcell, name="cell_id")))
@@ -198,6 +199,7 @@ def convert(root: Path, out_root: Path, reps_sel):
     gad = ad.AnnData(X=gX.astype(np.int32), obs=gobs, var=gvar)
     gad.uns["X_semantics"] = "raw CRISPR guide-capture UMI counts (CROP-seq), all guide-library barcodes"
     tmp = C.atomic_path(out / "guides.h5ad"); gad.write_h5ad(tmp, compression="gzip"); C.commit(tmp, out / "guides.h5ad")
+    guides_written = C.h5ad_matrix_stats(out / "guides.h5ad")
 
     cells = pd.concat(cells_parts, ignore_index=True)
     C.assert_unique(cells.cell_id, "cell_id")
@@ -261,6 +263,7 @@ def convert(root: Path, out_root: Path, reps_sel):
             errs += [f"{rep}/{mod}: {e}" for e in C.compare_stats(src_stats[rep][mod], wr_stats[rep][mod])]
     rna_written = C.h5ad_matrix_stats(out / "rna.h5ad")
     errs += [f"rna.h5ad: {e}" for e in C.compare_stats(rna_stats_all.summary(), rna_written)]
+    errs += [f"guides.h5ad: {e}" for e in C.compare_stats(guide_stats_src.summary(), guides_written)]
     meta_in_scope = meta[meta.replicate.isin(reps)]
     meta_ids = C.make_cell_ids(DS, meta_in_scope.replicate.values, meta_in_scope.index.str.split("_", n=1).str[1].values)
     found = pd.Index(meta_ids).isin(cells.cell_id)
@@ -273,13 +276,16 @@ def convert(root: Path, out_root: Path, reps_sel):
         "dataset_id": DS, "schema_version": C.SCHEMA_VERSION, "subset_mode": bool(reps_sel),
         "status": "validated" if not errs else "failed", "errors": errs,
         "matrix": {"per_replicate_source": src_stats, "per_replicate_written": wr_stats,
-                   "rna_h5ad_source": rna_stats_all.summary(), "rna_h5ad_written": rna_written},
+                   "rna_h5ad_source": rna_stats_all.summary(), "rna_h5ad_written": rna_written,
+                   "guides_h5ad_source": guide_stats_src.summary(), "guides_h5ad_written": guides_written},
         "pairing": {"paired_same_cell_rna_atac": int(len(cells)), "rna_only": 0, "atac_only": 0,
                     "basis": "same 10x ARC barcode within replicate (one h5 holds both feature types)"},
         "joins": {"annotated_metadata_rows_raw": int(len(meta_raw)), "blank_rows_removed": int(blank.sum()),
                   "annotated_cells_in_scope": int(len(meta_in_scope)), "annotated_cells_found_in_arc": int(found.sum()),
                   "arc_cells": int(len(cells)), "guide_library_barcodes": int(len(gobs)),
-                  "guide_barcodes_in_arc": int(gobs.in_arc.sum()),
+                  "guide_barcodes_in_arc": int(gobs.in_arc.sum()), "guide_only_barcodes": int((~gobs.in_arc).sum()),
+                  "guide_only_note": "guide-library barcodes without an ARC cell have no RNA/ATAC counts; they are kept only as guides.h5ad rows (obs.in_arc = False) and are not cells",
+                  "arc_cells_without_guide_barcode": int(len(cells) - gobs.in_arc.sum()),
                   "assigned_cells_missing_guide_umi": g_missing},
         "labels": {"assignment_state": cells.assignment_state.value_counts().to_dict(),
                    "targets_incl_NT": int(inter.target.nunique()), "guides": int(len(inter_df)),
