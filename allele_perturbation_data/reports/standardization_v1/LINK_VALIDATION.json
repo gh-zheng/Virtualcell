@@ -2,6 +2,7 @@
   {
     "dataset_id": "cd33_gse215253",
     "local_mode": "full",
+    "validation_status": "validated",
     "cells": 15269,
     "L1_refalt_variants": 0,
     "L1_build_verified": 0,
@@ -24,11 +25,16 @@
     "L5_cells_with_edit_sites": 0,
     "L5_cells_has_rna_flag_without_matrix": 0,
     "L5_cells_has_atac_flag_without_matrix": 0,
+    "L5_broken_atac_flag_unexplained": 0,
+    "L5_broken_rna_flag_unexplained": 0,
+    "L5_broken_matrix_rows_not_in_cells": 0,
+    "L5_guide_rows_not_cells": 0,
     "broken_links_total": 0
   },
   {
     "dataset_id": "crispr_multiome_gse288996",
     "local_mode": "full",
+    "validation_status": "validated",
     "cells": 61906,
     "L1_refalt_variants": 0,
     "L1_build_verified": 0,
@@ -38,11 +44,14 @@
     "L2_interventions": 60,
     "L2_interventions_with_allele": 0,
     "L2_broken_allele_refs": 0,
-    "L3_assignment_rows": 0,
+    "L3_assignment_rows": 43349,
     "L3_broken_intervention_refs": 0,
     "L4_broken_cell_refs": 0,
     "cells_by_assignment_state": {
-      "unknown": 61906
+      "unknown": 28665,
+      "multiple": 12817,
+      "single": 11928,
+      "none": 8496
     },
     "L5_cells_with_rna": 61906,
     "L5_cells_with_atac": 61906,
@@ -51,16 +60,32 @@
     "L5_cells_with_edit_sites": 0,
     "L5_cells_has_rna_flag_without_matrix": 0,
     "L5_cells_has_atac_flag_without_matrix": 0,
-    "L6_control_groups": 1,
+    "L5_broken_atac_flag_unexplained": 0,
+    "L5_broken_rna_flag_unexplained": 0,
+    "L5_broken_matrix_rows_not_in_cells": 0,
+    "L5_guide_rows_not_cells": 0,
+    "alleles_with_rna_cells": 0,
+    "alleles_with_ge20_rna_cells": 0,
+    "median_rna_cells_per_allele": 0,
+    "alleles_with_atac_cells": 0,
+    "control_cells_assigned": 3581,
+    "control_cells_with_rna": 3581,
+    "L6_control_groups": 2,
     "L6_broken_control_refs": 0,
     "L6_control_types": {
-      "vehicle": 1
+      "vehicle": 1,
+      "non_targeting_guide": 1
     },
+    "L6_groups_via_interventions": 1,
+    "L6_groups_via_cell_selector": 1,
+    "L6_groups_unresolved": [],
+    "L6_groups_n_cells_mismatch": [],
     "broken_links_total": 0
   },
   {
     "dataset_id": "gata1_be_gse215253",
     "local_mode": "full",
+    "validation_status": "validated",
     "cells": 299638,
     "L1_refalt_variants": 0,
     "L1_build_verified": 0,
@@ -85,6 +110,10 @@
     "L5_cells_with_edit_sites": 0,
     "L5_cells_has_rna_flag_without_matrix": 0,
     "L5_cells_has_atac_flag_without_matrix": 0,
+    "L5_broken_atac_flag_unexplained": 0,
+    "L5_broken_rna_flag_unexplained": 0,
+    "L5_broken_matrix_rows_not_in_cells": 0,
+    "L5_guide_rows_not_cells": 0,
     "alleles_with_rna_cells": 0,
     "alleles_with_ge20_rna_cells": 0,
     "median_rna_cells_per_allele": 0,
@@ -96,11 +125,16 @@
     "L6_control_types": {
       "non_targeting_guide": 1
     },
+    "L6_groups_via_interventions": 1,
+    "L6_groups_via_cell_selector": 0,
+    "L6_groups_unresolved": [],
+    "L6_groups_n_cells_mismatch": [],
     "broken_links_total": 0
   },
   {
     "dataset_id": "gotcha_celllines_gse203251",
     "local_mode": "full",
+    "validation_status": "validated",
     "cells": 16797,
     "L1_refalt_variants": 0,
     "L1_build_verified": 0,
@@ -123,11 +157,25 @@
     "L5_cells_with_edit_sites": 0,
     "L5_cells_has_rna_flag_without_matrix": 0,
     "L5_cells_has_atac_flag_without_matrix": 16797,
+    "L5_atac_fragment_backed_cells": 16797,
+    "L5_fragment_files": 2,
+    "L5_fragment_files_with_sha256": 2,
+    "L5_fragment_lookup_note": "cell -> fragment-file lookup not tested here (fragments stay on TACC)",
+    "L5_broken_atac_flag_unexplained": 0,
+    "L5_broken_rna_flag_unexplained": 0,
+    "L5_broken_matrix_rows_not_in_cells": 0,
+    "L5_guide_rows_not_cells": 0,
     "L6_control_groups": 1,
     "L6_broken_control_refs": 0,
     "L6_control_types": {
       "none": 1
     },
+    "L6_groups_via_interventions": 0,
+    "L6_groups_via_cell_selector": 0,
+    "L6_groups_unresolved": [
+      "gotcha_celllines_gse203251:ctrl:known_genotype_lines"
+    ],
+    "L6_groups_n_cells_mismatch": [],
     "G_genotype_rows": 83985,
     "G_broken_cell_refs": 0,
     "G_broken_locus_refs": 0,
@@ -145,7 +193,8 @@
   {
     "dataset_id": "gotcha_patients_gse203251",
     "local_mode": "full",
-    "cells": 150427,
+    "validation_status": "validated",
+    "cells": 153149,
     "L1_refalt_variants": 0,
     "L1_build_verified": 0,
     "L1_cross_dataset_keys": 0,
@@ -158,20 +207,34 @@
     "L3_broken_intervention_refs": 0,
     "L4_broken_cell_refs": 0,
     "cells_by_assignment_state": {
-      "not_applicable": 150427
+      "not_applicable": 153149
     },
-    "L5_cells_with_rna": 0,
-    "L5_cells_with_atac": 0,
+    "L5_cells_with_rna": 18179,
+    "L5_cells_with_atac": 18179,
     "L5_cells_with_protein": 37703,
     "L5_cells_with_guides": 0,
     "L5_cells_with_edit_sites": 0,
     "L5_cells_has_rna_flag_without_matrix": 0,
-    "L5_cells_has_atac_flag_without_matrix": 150427,
+    "L5_cells_has_atac_flag_without_matrix": 134970,
+    "L5_atac_fragment_backed_cells": 134970,
+    "L5_fragment_files": 31,
+    "L5_fragment_files_with_sha256": 31,
+    "L5_fragment_lookup_note": "cell -> fragment-file lookup not tested here (fragments stay on TACC)",
+    "L5_broken_atac_flag_unexplained": 0,
+    "L5_broken_rna_flag_unexplained": 0,
+    "L5_broken_matrix_rows_not_in_cells": 0,
+    "L5_guide_rows_not_cells": 0,
     "L6_control_groups": 1,
     "L6_broken_control_refs": 0,
     "L6_control_types": {
       "none": 1
     },
+    "L6_groups_via_interventions": 0,
+    "L6_groups_via_cell_selector": 0,
+    "L6_groups_unresolved": [
+      "gotcha_patients_gse203251:ctrl:WT_cells_within_patient"
+    ],
+    "L6_groups_n_cells_mismatch": [],
     "G_genotype_rows": 150427,
     "G_broken_cell_refs": 0,
     "G_broken_locus_refs": 0,
@@ -188,6 +251,7 @@
   {
     "dataset_id": "hbf_be_gse215253",
     "local_mode": "full",
+    "validation_status": "validated",
     "cells": 76961,
     "L1_refalt_variants": 92,
     "L1_build_verified": 92,
@@ -199,6 +263,8 @@
     "L2_interventions": 134,
     "L2_interventions_with_allele": 91,
     "L2_broken_allele_refs": 0,
+    "L1_event_components": 82,
+    "L1_broken_event_components": 0,
     "L3_assignment_rows": 38048,
     "L3_broken_intervention_refs": 0,
     "L4_broken_cell_refs": 0,
@@ -214,6 +280,10 @@
     "L5_cells_with_edit_sites": 0,
     "L5_cells_has_rna_flag_without_matrix": 0,
     "L5_cells_has_atac_flag_without_matrix": 0,
+    "L5_broken_atac_flag_unexplained": 0,
+    "L5_broken_rna_flag_unexplained": 0,
+    "L5_broken_matrix_rows_not_in_cells": 0,
+    "L5_guide_rows_not_cells": 0,
     "alleles_with_rna_cells": 71,
     "alleles_with_ge20_rna_cells": 71,
     "median_rna_cells_per_allele": 117.0,
@@ -231,11 +301,16 @@
     "L6_control_types": {
       "non_targeting_guide": 1
     },
+    "L6_groups_via_interventions": 1,
+    "L6_groups_via_cell_selector": 0,
+    "L6_groups_unresolved": [],
+    "L6_groups_n_cells_mismatch": [],
     "broken_links_total": 0
   },
   {
     "dataset_id": "mouse_transplant_gse215253",
     "local_mode": "full",
+    "validation_status": "validated",
     "cells": 7968,
     "L1_refalt_variants": 0,
     "L1_build_verified": 0,
@@ -258,12 +333,17 @@
     "L5_cells_with_edit_sites": 0,
     "L5_cells_has_rna_flag_without_matrix": 0,
     "L5_cells_has_atac_flag_without_matrix": 0,
+    "L5_broken_atac_flag_unexplained": 0,
+    "L5_broken_rna_flag_unexplained": 0,
+    "L5_broken_matrix_rows_not_in_cells": 0,
+    "L5_guide_rows_not_cells": 0,
     "broken_links_total": 0
   },
   {
     "dataset_id": "pepseq_gse349414",
-    "local_mode": "subset",
-    "cells": 30000,
+    "local_mode": "full",
+    "validation_status": "validated",
+    "cells": 1200369,
     "L1_refalt_variants": 1533,
     "L1_build_verified": 1533,
     "L1_cross_dataset_keys": 1533,
@@ -274,45 +354,235 @@
     "L2_interventions": 2164,
     "L2_interventions_with_allele": 2164,
     "L2_broken_allele_refs": 0,
-    "L3_assignment_rows": 25367,
+    "L3_assignment_rows": 1258578,
     "L3_broken_intervention_refs": 0,
     "L4_broken_cell_refs": 0,
     "cells_by_assignment_state": {
-      "none": 13508,
-      "single": 10836,
-      "multiple": 5656
+      "single": 728069,
+      "none": 264685,
+      "multiple": 207615
     },
-    "L5_cells_with_rna": 30000,
+    "L5_cells_with_rna": 1200369,
     "L5_cells_with_atac": 0,
     "L5_cells_with_protein": 0,
-    "L5_cells_with_guides": 30000,
+    "L5_cells_with_guides": 1200369,
     "L5_cells_with_edit_sites": 0,
     "L5_cells_has_rna_flag_without_matrix": 0,
     "L5_cells_has_atac_flag_without_matrix": 0,
-    "alleles_with_rna_cells": 1021,
-    "alleles_with_ge20_rna_cells": 65,
-    "median_rna_cells_per_allele": 6.0,
+    "L5_broken_atac_flag_unexplained": 0,
+    "L5_broken_rna_flag_unexplained": 0,
+    "L5_broken_matrix_rows_not_in_cells": 0,
+    "L5_guide_rows_not_cells": 0,
+    "alleles_with_rna_cells": 1045,
+    "alleles_with_ge20_rna_cells": 1042,
+    "median_rna_cells_per_allele": 426.0,
     "alleles_with_atac_cells": 0,
     "roundtrip": {
-      "allele": "pepseq_gse349414:var:chr14:20470092:A:C",
-      "cells_read": 60,
-      "rna_total_counts": 791630.0,
+      "allele": "pepseq_gse349414:var:chr12:55990903:T:C",
+      "cells_read": 2199,
+      "rna_total_counts": 30395251.0,
       "nonint_values": 0
     },
-    "control_cells_assigned": 2682,
-    "control_cells_with_rna": 2682,
-    "L6_control_groups": 492,
+    "control_cells_assigned": 180870,
+    "control_cells_with_rna": 180870,
+    "L6_control_groups": 524,
     "L6_broken_control_refs": 0,
     "L6_control_types": {
       "position_matched_synonymous_edit": 488,
-      "no_guide_detected": 4
+      "no_guide_detected": 36
     },
+    "L6_groups_via_interventions": 488,
+    "L6_groups_via_cell_selector": 36,
+    "L6_groups_unresolved": [],
+    "L6_groups_n_cells_mismatch": [
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane1_HEK_d10_rep1",
+        "n_cells_recorded": 849,
+        "members_resolved": 8202
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane1_HEK_d10_rep2",
+        "n_cells_recorded": 777,
+        "members_resolved": 7395
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane1_HEK_d10_rep3",
+        "n_cells_recorded": 762,
+        "members_resolved": 6785
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane1_HEK_d17_rep1",
+        "n_cells_recorded": 507,
+        "members_resolved": 7705
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane1_HEK_d17_rep2",
+        "n_cells_recorded": 672,
+        "members_resolved": 8141
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane1_HEK_d17_rep3",
+        "n_cells_recorded": 579,
+        "members_resolved": 7942
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane1_HEK_d4_rep1",
+        "n_cells_recorded": 4309,
+        "members_resolved": 8487
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane1_HEK_d4_rep2",
+        "n_cells_recorded": 4334,
+        "members_resolved": 9441
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane1_HEK_d4_rep3",
+        "n_cells_recorded": 4578,
+        "members_resolved": 9059
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane2_HEK_d10_rep1",
+        "n_cells_recorded": 4866,
+        "members_resolved": 58272
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane2_HEK_d10_rep2",
+        "n_cells_recorded": 5293,
+        "members_resolved": 54234
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane2_HEK_d10_rep3",
+        "n_cells_recorded": 5434,
+        "members_resolved": 50193
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane2_HEK_d17_rep1",
+        "n_cells_recorded": 3222,
+        "members_resolved": 57429
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane2_HEK_d17_rep2",
+        "n_cells_recorded": 3343,
+        "members_resolved": 58614
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane2_HEK_d17_rep3",
+        "n_cells_recorded": 3545,
+        "members_resolved": 61164
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane2_HEK_d4_rep1",
+        "n_cells_recorded": 35167,
+        "members_resolved": 59773
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane2_HEK_d4_rep2",
+        "n_cells_recorded": 32463,
+        "members_resolved": 61894
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane2_HEK_d4_rep3",
+        "n_cells_recorded": 39044,
+        "members_resolved": 63548
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane3_HEK_d10_rep1",
+        "n_cells_recorded": 3561,
+        "members_resolved": 53119
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane3_HEK_d10_rep2",
+        "n_cells_recorded": 3617,
+        "members_resolved": 49341
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane3_HEK_d10_rep3",
+        "n_cells_recorded": 4387,
+        "members_resolved": 46876
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane3_HEK_d17_rep1",
+        "n_cells_recorded": 2067,
+        "members_resolved": 50459
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane3_HEK_d17_rep2",
+        "n_cells_recorded": 2233,
+        "members_resolved": 50949
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane3_HEK_d17_rep3",
+        "n_cells_recorded": 2443,
+        "members_resolved": 53487
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane3_HEK_d4_rep1",
+        "n_cells_recorded": 21040,
+        "members_resolved": 43949
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane3_HEK_d4_rep2",
+        "n_cells_recorded": 24838,
+        "members_resolved": 50634
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane3_HEK_d4_rep3",
+        "n_cells_recorded": 22781,
+        "members_resolved": 48671
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane4_HEK_d10_rep1",
+        "n_cells_recorded": 902,
+        "members_resolved": 18645
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane4_HEK_d10_rep2",
+        "n_cells_recorded": 971,
+        "members_resolved": 17037
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane4_HEK_d10_rep3",
+        "n_cells_recorded": 1025,
+        "members_resolved": 16018
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane4_HEK_d17_rep1",
+        "n_cells_recorded": 403,
+        "members_resolved": 17255
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane4_HEK_d17_rep2",
+        "n_cells_recorded": 508,
+        "members_resolved": 17853
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane4_HEK_d17_rep3",
+        "n_cells_recorded": 549,
+        "members_resolved": 18738
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane4_HEK_d4_rep1",
+        "n_cells_recorded": 6955,
+        "members_resolved": 15256
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane4_HEK_d4_rep2",
+        "n_cells_recorded": 8510,
+        "members_resolved": 17225
+      },
+      {
+        "group": "pepseq_gse349414:ctrl:no_guide:lane4_HEK_d4_rep3",
+        "n_cells_recorded": 8151,
+        "members_resolved": 16579
+      }
+    ],
     "broken_links_total": 0
   },
   {
     "dataset_id": "perturb_multiome_gse274113",
-    "local_mode": "subset",
-    "cells": 7106,
+    "local_mode": "full",
+    "validation_status": "validated",
+    "cells": 152715,
     "L1_refalt_variants": 0,
     "L1_build_verified": 0,
     "L1_cross_dataset_keys": 0,
@@ -321,37 +591,187 @@
     "L2_interventions": 63,
     "L2_interventions_with_allele": 0,
     "L2_broken_allele_refs": 0,
-    "L3_assignment_rows": 6991,
+    "L3_assignment_rows": 137604,
     "L3_broken_intervention_refs": 0,
     "L4_broken_cell_refs": 0,
     "cells_by_assignment_state": {
-      "single": 6991,
-      "unknown": 115
+      "single": 137604,
+      "unknown": 15111
     },
-    "L5_cells_with_rna": 7106,
-    "L5_cells_with_atac": 7106,
+    "L5_cells_with_rna": 152715,
+    "L5_cells_with_atac": 152715,
     "L5_cells_with_protein": 0,
-    "L5_cells_with_guides": 7058,
+    "L5_cells_with_guides": 151168,
     "L5_cells_with_edit_sites": 0,
     "L5_cells_has_rna_flag_without_matrix": 0,
     "L5_cells_has_atac_flag_without_matrix": 0,
+    "L5_broken_atac_flag_unexplained": 0,
+    "L5_broken_rna_flag_unexplained": 0,
+    "L5_broken_matrix_rows_not_in_cells": 0,
+    "L5_guide_rows_not_cells": 36327,
     "alleles_with_rna_cells": 0,
     "alleles_with_ge20_rna_cells": 0,
     "median_rna_cells_per_allele": 0,
     "alleles_with_atac_cells": 0,
-    "control_cells_assigned": 642,
-    "control_cells_with_rna": 642,
-    "L6_control_groups": 2,
+    "control_cells_assigned": 11447,
+    "control_cells_with_rna": 11447,
+    "L6_control_groups": 28,
     "L6_broken_control_refs": 0,
     "L6_control_types": {
-      "non_targeting_guide": 1,
-      "safe_harbor_targeting_guide": 1
+      "non_targeting_guide": 14,
+      "safe_harbor_targeting_guide": 14
     },
+    "L6_groups_via_interventions": 28,
+    "L6_groups_via_cell_selector": 0,
+    "L6_groups_unresolved": [],
+    "L6_groups_n_cells_mismatch": [
+      {
+        "group": "perturb_multiome_gse274113:ctrl:non_targeting_guide:rep1",
+        "n_cells_recorded": 618,
+        "members_resolved": 7304
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:safe_harbor_targeting_guide:rep1",
+        "n_cells_recorded": 338,
+        "members_resolved": 4143
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:non_targeting_guide:rep2",
+        "n_cells_recorded": 439,
+        "members_resolved": 7304
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:safe_harbor_targeting_guide:rep2",
+        "n_cells_recorded": 269,
+        "members_resolved": 4143
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:non_targeting_guide:rep3",
+        "n_cells_recorded": 363,
+        "members_resolved": 7304
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:safe_harbor_targeting_guide:rep3",
+        "n_cells_recorded": 235,
+        "members_resolved": 4143
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:non_targeting_guide:rep4",
+        "n_cells_recorded": 661,
+        "members_resolved": 7304
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:safe_harbor_targeting_guide:rep4",
+        "n_cells_recorded": 381,
+        "members_resolved": 4143
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:non_targeting_guide:rep5",
+        "n_cells_recorded": 610,
+        "members_resolved": 7304
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:safe_harbor_targeting_guide:rep5",
+        "n_cells_recorded": 368,
+        "members_resolved": 4143
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:non_targeting_guide:rep6",
+        "n_cells_recorded": 637,
+        "members_resolved": 7304
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:safe_harbor_targeting_guide:rep6",
+        "n_cells_recorded": 364,
+        "members_resolved": 4143
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:non_targeting_guide:rep7",
+        "n_cells_recorded": 574,
+        "members_resolved": 7304
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:safe_harbor_targeting_guide:rep7",
+        "n_cells_recorded": 356,
+        "members_resolved": 4143
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:non_targeting_guide:rep8",
+        "n_cells_recorded": 839,
+        "members_resolved": 7304
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:safe_harbor_targeting_guide:rep8",
+        "n_cells_recorded": 419,
+        "members_resolved": 4143
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:non_targeting_guide:rep9",
+        "n_cells_recorded": 407,
+        "members_resolved": 7304
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:safe_harbor_targeting_guide:rep9",
+        "n_cells_recorded": 235,
+        "members_resolved": 4143
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:non_targeting_guide:rep10",
+        "n_cells_recorded": 437,
+        "members_resolved": 7304
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:safe_harbor_targeting_guide:rep10",
+        "n_cells_recorded": 244,
+        "members_resolved": 4143
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:non_targeting_guide:rep12",
+        "n_cells_recorded": 375,
+        "members_resolved": 7304
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:safe_harbor_targeting_guide:rep12",
+        "n_cells_recorded": 205,
+        "members_resolved": 4143
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:non_targeting_guide:rep13",
+        "n_cells_recorded": 389,
+        "members_resolved": 7304
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:safe_harbor_targeting_guide:rep13",
+        "n_cells_recorded": 208,
+        "members_resolved": 4143
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:non_targeting_guide:rep14",
+        "n_cells_recorded": 437,
+        "members_resolved": 7304
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:safe_harbor_targeting_guide:rep14",
+        "n_cells_recorded": 257,
+        "members_resolved": 4143
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:non_targeting_guide:rep16",
+        "n_cells_recorded": 518,
+        "members_resolved": 7304
+      },
+      {
+        "group": "perturb_multiome_gse274113:ctrl:safe_harbor_targeting_guide:rep16",
+        "n_cells_recorded": 264,
+        "members_resolved": 4143
+      }
+    ],
     "broken_links_total": 0
   },
   {
     "dataset_id": "superbseq_benchreps",
     "local_mode": "full",
+    "validation_status": "validated",
     "cells": 24714,
     "L1_refalt_variants": 0,
     "L1_build_verified": 0,
@@ -376,6 +796,10 @@
     "L5_cells_with_edit_sites": 24714,
     "L5_cells_has_rna_flag_without_matrix": 0,
     "L5_cells_has_atac_flag_without_matrix": 0,
+    "L5_broken_atac_flag_unexplained": 0,
+    "L5_broken_rna_flag_unexplained": 0,
+    "L5_broken_matrix_rows_not_in_cells": 0,
+    "L5_guide_rows_not_cells": 0,
     "alleles_with_rna_cells": 0,
     "alleles_with_ge20_rna_cells": 0,
     "median_rna_cells_per_allele": 0,
@@ -387,11 +811,16 @@
     "L6_control_types": {
       "untreated": 3
     },
+    "L6_groups_via_interventions": 0,
+    "L6_groups_via_cell_selector": 3,
+    "L6_groups_unresolved": [],
+    "L6_groups_n_cells_mismatch": [],
     "broken_links_total": 0
   },
   {
     "dataset_id": "superbseq_remod10k",
     "local_mode": "full",
+    "validation_status": "validated",
     "cells": 9500,
     "L1_refalt_variants": 0,
     "L1_build_verified": 0,
@@ -417,6 +846,10 @@
     "L5_cells_with_edit_sites": 9500,
     "L5_cells_has_rna_flag_without_matrix": 0,
     "L5_cells_has_atac_flag_without_matrix": 0,
+    "L5_broken_atac_flag_unexplained": 0,
+    "L5_broken_rna_flag_unexplained": 0,
+    "L5_broken_matrix_rows_not_in_cells": 0,
+    "L5_guide_rows_not_cells": 0,
     "alleles_with_rna_cells": 0,
     "alleles_with_ge20_rna_cells": 0,
     "median_rna_cells_per_allele": 0,
@@ -429,11 +862,16 @@
       "no_guide_detected": 2,
       "untreated": 1
     },
+    "L6_groups_via_interventions": 0,
+    "L6_groups_via_cell_selector": 3,
+    "L6_groups_unresolved": [],
+    "L6_groups_n_cells_mismatch": [],
     "broken_links_total": 0
   },
   {
     "dataset_id": "superbseq_remod500",
     "local_mode": "full",
+    "validation_status": "validated",
     "cells": 583,
     "L1_refalt_variants": 0,
     "L1_build_verified": 0,
@@ -458,6 +896,10 @@
     "L5_cells_with_edit_sites": 583,
     "L5_cells_has_rna_flag_without_matrix": 0,
     "L5_cells_has_atac_flag_without_matrix": 0,
+    "L5_broken_atac_flag_unexplained": 0,
+    "L5_broken_rna_flag_unexplained": 0,
+    "L5_broken_matrix_rows_not_in_cells": 0,
+    "L5_guide_rows_not_cells": 0,
     "alleles_with_rna_cells": 0,
     "alleles_with_ge20_rna_cells": 0,
     "median_rna_cells_per_allele": 0,
@@ -470,12 +912,17 @@
       "no_guide_detected": 2,
       "untreated": 1
     },
+    "L6_groups_via_interventions": 0,
+    "L6_groups_via_cell_selector": 3,
+    "L6_groups_unresolved": [],
+    "L6_groups_n_cells_mismatch": [],
     "broken_links_total": 0
   },
   {
     "dataset_id": "ursu2022_kras",
-    "local_mode": "subset",
-    "cells": 3000,
+    "local_mode": "full",
+    "validation_status": "validated",
+    "cells": 150044,
     "L1_refalt_variants": 0,
     "L1_build_verified": 0,
     "L1_cross_dataset_keys": 0,
@@ -484,39 +931,48 @@
     "L2_interventions": 98,
     "L2_interventions_with_allele": 0,
     "L2_broken_allele_refs": 0,
-    "L3_assignment_rows": 1337,
+    "L3_assignment_rows": 128926,
     "L3_broken_intervention_refs": 0,
     "L4_broken_cell_refs": 0,
     "cells_by_assignment_state": {
-      "none": 1721,
-      "single": 1222,
-      "multiple": 57
+      "single": 102767,
+      "none": 34976,
+      "multiple": 12301
     },
-    "L5_cells_with_rna": 3000,
+    "L5_cells_with_rna": 150044,
     "L5_cells_with_atac": 0,
     "L5_cells_with_protein": 0,
     "L5_cells_with_guides": 0,
     "L5_cells_with_edit_sites": 0,
     "L5_cells_has_rna_flag_without_matrix": 0,
     "L5_cells_has_atac_flag_without_matrix": 0,
+    "L5_broken_atac_flag_unexplained": 0,
+    "L5_broken_rna_flag_unexplained": 0,
+    "L5_broken_matrix_rows_not_in_cells": 0,
+    "L5_guide_rows_not_cells": 0,
     "alleles_with_rna_cells": 0,
     "alleles_with_ge20_rna_cells": 0,
     "median_rna_cells_per_allele": 0,
     "alleles_with_atac_cells": 0,
-    "control_cells_assigned": 252,
-    "control_cells_with_rna": 252,
+    "control_cells_assigned": 19786,
+    "control_cells_with_rna": 19786,
     "L6_control_groups": 2,
     "L6_broken_control_refs": 0,
     "L6_control_types": {
       "wt_orf": 1,
       "synonymous_orf": 1
     },
+    "L6_groups_via_interventions": 2,
+    "L6_groups_via_cell_selector": 0,
+    "L6_groups_unresolved": [],
+    "L6_groups_n_cells_mismatch": [],
     "broken_links_total": 0
   },
   {
     "dataset_id": "ursu2022_tp53",
-    "local_mode": "subset",
-    "cells": 3000,
+    "local_mode": "full",
+    "validation_status": "validated",
+    "cells": 162314,
     "L1_refalt_variants": 0,
     "L1_build_verified": 0,
     "L1_cross_dataset_keys": 0,
@@ -525,33 +981,41 @@
     "L2_interventions": 99,
     "L2_interventions_with_allele": 0,
     "L2_broken_allele_refs": 0,
-    "L3_assignment_rows": 2066,
+    "L3_assignment_rows": 183206,
     "L3_broken_intervention_refs": 0,
     "L4_broken_cell_refs": 0,
     "cells_by_assignment_state": {
-      "single": 1448,
-      "none": 1273,
-      "multiple": 279
+      "single": 100760,
+      "multiple": 36634,
+      "none": 24920
     },
-    "L5_cells_with_rna": 3000,
+    "L5_cells_with_rna": 162314,
     "L5_cells_with_atac": 0,
     "L5_cells_with_protein": 0,
     "L5_cells_with_guides": 0,
     "L5_cells_with_edit_sites": 0,
     "L5_cells_has_rna_flag_without_matrix": 0,
     "L5_cells_has_atac_flag_without_matrix": 0,
+    "L5_broken_atac_flag_unexplained": 0,
+    "L5_broken_rna_flag_unexplained": 0,
+    "L5_broken_matrix_rows_not_in_cells": 0,
+    "L5_guide_rows_not_cells": 0,
     "alleles_with_rna_cells": 0,
     "alleles_with_ge20_rna_cells": 0,
     "median_rna_cells_per_allele": 0,
     "alleles_with_atac_cells": 0,
-    "control_cells_assigned": 190,
-    "control_cells_with_rna": 190,
+    "control_cells_assigned": 12136,
+    "control_cells_with_rna": 12136,
     "L6_control_groups": 2,
     "L6_broken_control_refs": 0,
     "L6_control_types": {
       "wt_orf": 1,
       "synonymous_orf": 1
     },
+    "L6_groups_via_interventions": 2,
+    "L6_groups_via_cell_selector": 0,
+    "L6_groups_unresolved": [],
+    "L6_groups_n_cells_mismatch": [],
     "broken_links_total": 0
   }
 ]

@@ -1,49 +1,70 @@
 # Data volume and storage plan — v1
 
-## Live storage (checked 2026-11-28)
+## Live storage
 
 | Location | State |
 |---|---|
-| Local D: | 248 GB free; raw processed set 20.3 GB |
-| Stampede3 `$SCRATCH` (`/scratch/10119/ghzheng`) | 155 GB used, no quota; **purged when files go unaccessed** — job I/O only |
-| Stampede3 `$WORK` | 679.4 / 1,024 GB used (~344 GB free) — durable copy of validated outputs |
-| Stampede3 `$HOME` | 10.9 / 14 GB — do not use for data |
+| Local D: | 248 GB free; processed raw set 20.3 GB (checked 2026-11-28) |
+| Stampede3 `$SCRATCH` (`/scratch/10119/ghzheng`) | `raw/` 123 GB + `standardized/v1` 26 GB; the file system is 87 % full (checked 2026-12-03); no quota, but **files are purged when left unaccessed**. Use it for job I/O only |
+| Stampede3 `$WORK` | 679.4 / 1,024 GB used, about 344 GB free (checked 2026-11-28) |
+| Stampede3 `$HOME` | 10.9 / 14 GB; do not use it for data |
+| F: drive (your hard drive) | final archive destination; not mounted yet |
 
-## Expected v1 output sizes
+## Actual v1 output sizes (Stampede3 final run, code `627fb5f`, 2026-12-02)
 
-Extrapolated linearly from the validated subset runs (gzip-compressed HDF5, zstd Parquet):
+Outputs are gzip-compressed HDF5 and zstd Parquet. Earlier estimates, extrapolated from subsets, are in brackets.
 
-| Dataset | Subset measured | Full-size estimate | Main files |
-|---|---|---|---|
-| Ursu KRAS | 27.9 MB / 3,000 cells | ~1.4 GB | rna.h5ad |
-| Ursu TP53 | - | ~1.5 GB | rna.h5ad |
-| Perturb-multiome | rep9 h5mu 272 MB / 7,106 cells; rna.h5ad 141 MB / 13,701 cells | ~5.9 GB h5mu + ~1.6 GB rna.h5ad + ~0.1 GB tables | multiome/*.h5mu, rna.h5ad, guides.h5ad |
-| PEP-seq | 843 MB / 60,000 cells | ~17 GB | rna.h5ad (~16.5 GB), guides.h5ad (~0.25 GB), tables (~0.1 GB) |
-| **Pilot total** | | **~27 GB** | |
+| Dataset | Actual | [Estimate] |
+|---|---|---|
+| PEP-seq | 12 GB | [~17 GB] |
+| Perturb-multiome | 5.8 GB | [~7.6 GB] |
+| GATA1 BE / HbF / CD33 / mouse transplant | 3.1 GB / 197 MB / 99 MB / 38 MB | – |
+| Ursu KRAS / TP53 | 1.2 GB / 1.2 GB | [~1.4 / ~1.5 GB] |
+| GSE288996 | 1.4 GB | – |
+| Superb-seq benchreps / remod10k / remod500 | 416 MB / 141 MB / 17 MB | – |
+| GoT-ChA patients / cell lines | 366 MB (now including the Pt-02 DOGMA RNA + ATAC) / 1.5 MB | – |
+| **Total** | **26 GB** | [~27 GB pilots + < 10 GB rest] |
 
-The remaining four datasets are likely under 10 GB combined, since their sources are small. GoT-ChA ATAC
-stays fragment-backed and is not duplicated.
+GoT-ChA ATAC outside Pt-02 stays fragment-backed and is not duplicated.
+
+Raw inputs by source on `$SCRATCH`, mostly already gzip-compressed:
+
+| Source | Size |
+|---|---|
+| PerturbMultiome | 47 GB |
+| GoT_ChA | 38 GB |
+| PEPseq | 20 GB |
+| CAT_ATAC (GSE288996) | 14 GB |
+| Ursu | 3.3 GB |
+| Jorge_GATA1 | 2.1 GB |
+| Superbseq | 0.4 GB |
+| **Total** | **123 GB** |
 
 ## Where things go
 
 | Step | Path |
 |---|---|
 | conversion jobs write to | `$SCRATCH/Virtualcell/allele_perturbation_data/standardized/v1/` |
-| validated outputs copied to | `$WORK/allele_perturbation_data/standardized/v1/` (rsync, see RUNBOOK) |
-| raw inputs | unchanged, `$SCRATCH/.../raw/` (also re-fetchable with the manifests) |
-| local copy | not required; small reports (`validation.json`, `dataset.yaml`) copied back to `reports/standardization_v1/pilot_results/` |
+| link check and summary tables | `$SCRATCH/std_v1_reports/reports/standardization_v1/`, copied back to `reports/standardization_v1/` |
+| archive (built on TACC) | `$SCRATCH/archive/allele_perturbation_std_v1_627fb5f.tar.zst` + `.sha256`, without `raw/` (job 3788762) |
+| final archive | F: drive: download the archive, then check its sha256 there and the per-file `SHA256SUMS.txt` |
+| raw inputs | unchanged in `$SCRATCH/.../raw/`; not archived, because they can be downloaded again with the manifests |
+| local copy | not required |
 
-## Compute (Stampede3 `skx`, 1 node, 192 GB)
+## Compute (Stampede3 `skx`, 1 node, 192 GB): actual
 
-| Job | Estimate | Basis |
+| Job | Actual | [Estimate] |
 |---|---|---|
-| tests | < 1 min | local run |
-| ursu (KRAS + TP53) | 15–30 min | 1.1 billion MatrixMarket lines parsed in 20 M-line chunks |
-| perturb_multiome | 10–20 min | ~45 s per replicate locally (incl. gzip) |
-| pepseq | 40–60 min, ≤ ~20 GB RSS | 60 k cells in 90 s locally; streaming keeps memory bounded |
+| tests | 4 min | [< 1 min] |
+| ursu (KRAS + TP53) | 14 min, 5.1 GB RSS | [15–30 min] |
+| perturb_multiome | 22 min, 9.7 GB RSS | [10–20 min] |
+| pepseq | 36 min, 9.5 GB RSS | [40–60 min, ≤ ~20 GB] |
+| gata1 / superbseq / crispr_multiome / gotcha | 12 / 12 / 8 / 6 min | – |
+| link check | 2 min | – |
 
-SU cost is small: 3 jobs × ≤ 1 node-hour each.
+All jobs together took about 2 node-hours. Details: `TACC_EXECUTION_REPORT.md`.
 
 ## Transfers
 
-None needed for inputs: all 267 source files are already on Stampede3, verified.
+No transfers are needed for inputs: all 271 source files are already on Stampede3. The only planned transfer is
+the archive download to F:.

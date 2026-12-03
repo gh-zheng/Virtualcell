@@ -1,80 +1,74 @@
 # TACC execution report — v1 standardization
 
-## Status (2026-11-28)
+## Status (2026-12-03)
 
-**No standardization job has run on Stampede3 yet.** Two things block it:
+**All v1 conversions ran in full on Stampede3 and validated, after the review fixes.**
+- 14 standardized datasets, 2,331,927 cells, 26 GB, in `$SCRATCH/Virtualcell/allele_perturbation_data/standardized/v1/`.
+- Every `validation.json` reports `validated`, `subset_mode = false`, 0 errors and `code_commit = 627fb5f`.
+- The end-to-end link check found 0 broken links.
 
-1. **Code is not on TACC.** The converters exist only in the local working tree, plus local commit `32904ee` (the pilots), which is unpushed. Per your instruction, nothing more is committed until all converters are done, and nothing is pushed without your approval. Stampede3 receives code only via `git pull`.
-2. **Interactive login.** Stampede3 requires a password + TACC token, so the agent cannot log in; every remote command below is for you to run.
+Detailed numbers are in `VALIDATION_SUMMARY.md` and `LINK_VALIDATION_REPORT.md`; a short overview is in
+`RUN_RESULTS_627fb5f.md`.
 
-No full-conversion success is claimed anywhere. Results so far are local tests (subsets for the pilots; full
-local runs for the small datasets), listed in `VALIDATION_SUMMARY.md`.
+Code: commit `627fb5f` on `main` ("Close standardization review gaps before archiving"). The TACC checkout stayed
+clean (no local changes), so `git pull` keeps working.
 
-## What was checked before planning (from your 2026-11-28 session output)
+## Final run (2026-12-02, code `627fb5f`)
+
+Jobs were submitted with `scripts/standardize/tacc/submit_all.sh TG-BIO250244`:
+- a 20-minute `skx-dev` test job;
+- one `skx` job per dataset, each with `--dependency=afterok:<tests>`;
+- the link check and report build (`links.sbatch`), with `afterok` on all dataset jobs.
+
+| Job | Job ID | Result | Elapsed | Converter peak RSS | Output |
+|---|---|---|---|---|---|
+| tests (8 synthetic tests) | 3783282 | completed | 3 min 48 s | < 0.2 GB | log only |
+| ursu (KRAS + TP53) | 3783283 | completed | 14 min 2 s | 5.1 GB | 2.4 GB |
+| perturb_multiome | 3783284 | completed | 21 min 58 s | 9.7 GB | 5.8 GB |
+| pepseq | 3783285 | completed | 36 min 22 s | 9.5 GB | 12 GB |
+| gata1 (4 experiments) | 3783286 | completed | 12 min 26 s | 7.1 GB | 3.4 GB |
+| superbseq (3 experiments) | 3783287 | completed | 12 min 28 s | 6.9 GB | 0.6 GB |
+| crispr_multiome | 3783288 | completed | 7 min 31 s | 7.7 GB | 1.4 GB |
+| gotcha (2 datasets) | 3783289 | completed | 6 min 12 s | 5.4 GB | 368 MB |
+| link check + reports | 3783290 | completed | 2 min 0 s | small | 6 report files |
+
+All jobs exited `0:0`. Together they took about 2 node-hours. Every node had 192 GB, and the largest converter
+used under 10 GB. Logs are in `metadata/slurm/std_v1_std_<job>_<jobid>.log`.
+
+The first full run (2026-12-01, code `2f277e8`, jobs 3771080–3771087, 3782956 and 3782957) also validated. The
+final run replaced all of its outputs. Matrix statistics are identical, except for the data added in `627fb5f`
+(see `VALIDATION_SUMMARY.md` §2).
+
+## Problems met and fixed
+
+| Problem | Cause | Fix |
+|---|---|---|
+| `Batch job submission failed: Job dependency problem` | TACC's `sbatch` filter prints its banner on stdout even with `--parsable`, so the banner was read as the job ID | `submit_all.sh` keeps only the numeric job ID (`2f277e8`) |
+| `SETVARS_CALL: unbound variable` at `conda activate` | TACC's Intel oneAPI conda activation hooks use unset variables, which `set -u` rejects | strict mode is relaxed only around activation in `convert.sbatch` and `setup_env.sh` (`2f277e8`) |
+| perturb_multiome job 3771082: `bin/python: Input/output error` (exit 126) | a transient `/work2` read error on that node; the other six jobs used the same env | env checked readable, job resubmitted (3782956), validated |
+| GSE288996 author calls are `.rds` files | the converter needs `pyreadr` | `pyreadr 0.5.9` and `narwhals` installed into `allele_audit` with `--no-deps`; `pip check` is clean; `environment.yml` updated |
+
+## Environment
+
+The conda env is at `$WORK/envs/allele_audit` (`/work2/10119/ghzheng/stampede3/envs/allele_audit`). It was
+created by `scripts/standardize/tacc/setup_env.sh`. Your existing PVC and H100 environments were not touched.
+Moving the env to `$SCRATCH` (to stay under the file-count limit on `$WORK`) waits for your decision, as agreed.
+
+## Resources
 
 | Resource | Value |
 |---|---|
-| Allocation | TG-BIO250244, 4,201 SU available (13 SU used by downloads) |
-| `$SCRATCH` (`/scratch/10119/ghzheng`) | 155 GB used, no quota, filesystem 2.6 PB free; purged when files go unaccessed |
-| `$WORK` | 679.4 / 1,024 GB used (~344 GB free) |
-| Inputs | 267/267 files complete; sha256 consistent; 76 cross-checked with local copies (0 differ); PEP-seq MD5s OK; 1 truncated GEO-source fragment file (Perturb-multiome rep2) |
-| Compute nodes | outbound internet confirmed (c454-011); `skx` nodes (48 cores, 192 GB) |
+| Allocation | TG-BIO250244, 4,201 SU available before the first run (2026-11-28) |
+| `$SCRATCH` (`/scratch/10119/ghzheng`) | `raw/` 123 GB + `standardized/v1` 26 GB; the file system is 87 % full (2026-12-03); no quota, but **files are purged when left unaccessed** |
+| `$WORK` | 679.4 / 1,024 GB used (2026-11-28) |
+| Inputs | 271 manifest files. The 267 original files were checked complete with consistent sha256 on 2026-11-28. The 4 files added for `627fb5f` (the Pt-02 DOGMA triplet and the GSE288996 author calls) have a recorded sha256. 1 GEO-source fragment file is truncated (Perturb-multiome rep2) |
 
-`scripts/standardize/tacc/preflight.sh` re-checks all of this, plus the git state and Python env, right before submission.
+## Archive (in progress)
 
-## Jobs prepared
+`$SCRATCH` is purged, so the validated outputs are being packed into one archive, without `raw/`:
+- Job 3788762 (`$SCRATCH/archive_job/archive.sbatch`) writes `$SCRATCH/archive/allele_perturbation_std_v1_627fb5f.tar.zst` (tar + zstd) and a `.sha256` file next to it.
+- Contents: `standardized/v1`, the final TACC report tables, `RUN_RESULTS_627fb5f.md`, `metadata/` (manifests, provenance, reference, Slurm logs), `reports/`, `scripts/`, `audits/`, `environment.yml`, `GIT_COMMIT.txt`, a README, and `SHA256SUMS.txt` listing every file.
+- The job checks the archive's zstd integrity and that its file count matches the list.
+- `raw/` is left out. It can be downloaded again with `scripts/download_manifest.sh` and `metadata/manifest_*.tsv`.
 
-`scripts/standardize/tacc/submit_all.sh <alloc>` submits a 20-minute `skx-dev` test job, then one `skx` job per dataset with `--dependency=afterok:<tests>`:
-
-| Job | Converter | Time limit | Expected peak RAM | Expected output |
-|---|---|---|---|---|
-| tests | `tests/run_tests.py` (8 tests) | 0:20 | < 2 GB | log only |
-| ursu | `convert_ursu.py` | 2:00 | < 15 GB | ~3 GB |
-| perturb_multiome | `convert_perturb_multiome.py` | 2:00 | < 15 GB | ~7.5 GB |
-| pepseq | `convert_pepseq.py` | 4:00 | ≤ ~25 GB | ~17 GB |
-| gata1 | `convert_gata1_gse215253.py` (4 experiments) | 2:00 | < 10 GB | ~2 GB |
-| superbseq | `convert_superbseq_gse314191.py` (3 experiments; extracts the tar to `processed/`) | 3:00 | < 10 GB | ~1 GB |
-| crispr_multiome | `convert_crispr_multiome_gse288996.py` | 2:00 | < 15 GB | ~3 GB |
-| gotcha | `convert_gotcha_gse203251.py` | 2:00 | < 5 GB | < 0.2 GB |
-
-Estimated total: about 35 GB of output and under 20 node-hours of limits; actual use is likely 3–5 SU.
-
-## Commands for you, in order
-
-**Locally** (after you approve committing and pushing):
-```bash
-cd /d/Stephen_lab/virtualcell && git add -A allele_perturbation_data/scripts allele_perturbation_data/reports/standardization_v1 && git commit -m "..." && git push origin main
-```
-
-**On Stampede3** (`ssh ghzheng@stampede3.tacc.utexas.edu`):
-```bash
-cd $SCRATCH/Virtualcell && git pull --ff-only origin main && cd allele_perturbation_data
-bash scripts/standardize/tacc/setup_env.sh                      # once (~10 min)
-bash scripts/standardize/tacc/preflight.sh                      # must end with "0 failure(s)"
-bash scripts/standardize/tacc/submit_all.sh TG-BIO250244
-squeue -u $USER
-```
-
-**After the jobs finish:**
-```bash
-for d in standardized/v1/*/; do python3 -c "import json; v=json.load(open('$d/validation.json')); print('$d', v['status'], v['errors'][:3])"; done
-grep -h "Maximum resident\|Elapsed (wall" metadata/slurm/std_v1_std_*.log
-du -sh standardized/v1/*
-```
-Every dataset must report `validated` with no errors before it counts as done.
-
-**Archive** (you plan to keep the final copy on your own hard drive):
-```bash
-rsync -a standardized/v1 $WORK/allele_perturbation_data/standardized/   # durable TACC copy
-```
-Then, locally (Git Bash has no rsync; one MFA prompt), stream the outputs to the archive drive:
-```bash
-ssh ghzheng@stampede3.tacc.utexas.edu 'cd $SCRATCH/Virtualcell/allele_perturbation_data && tar -cf - standardized/v1' | tar -xf - -C /path/to/archive/drive/
-```
-Re-verify on the drive by reopening a few files, or by comparing the `validation.json` `written` stats with a
-local run of `h5ad_matrix_stats`.
-
-## What to send back
-
-The output of the validation loop and `du -sh`, and any `failed` validation.json. I will then fill in the full
-numbers in `VALIDATION_SUMMARY.md` and `DATASET_INVENTORY.csv`.
+The archive will be downloaded to the F: drive over the shared SSH connection, and its sha256 checked there.
